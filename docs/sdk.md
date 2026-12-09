@@ -49,14 +49,15 @@ await new Gauge('Bundle size', { type: 'bytes' }).track({ value: 412_000, max: 5
 | `duration` | A time in milliseconds     | `850ms`, `12.3s`, `2m 05s`                      |
 | `status`   | Not used; set `state`      | `pass`, `warn`, `fail`, `pending`, or `skipped` |
 
-| Field                   | Description                                                                  |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `value`, `unit`         | The reading, and a unit for `number` gauges.                                 |
-| `max`                   | A limit or target. With it, non-percent gauges show `value / max` and a bar. |
-| `previous`              | An earlier reading. With it, the gauge shows the change, such as `(+20 kB)`. |
-| `state`                 | The state of a `status` gauge.                                               |
-| `label`, `description`  | Short text shown with the gauge, and a longer explanation.                   |
-| `href`, `color`, `icon` | A link, and how to draw it.                                                  |
+| Field                   | Description                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| `value`, `unit`         | The reading, and a unit for `number` gauges.                                                           |
+| `max`                   | A limit or target. With it, non-percent gauges show `value / max` and a bar.                           |
+| `previous`              | An earlier reading. With it, the gauge shows the change, such as `(+20 kB)`.                           |
+| `state`                 | The state of a `status` gauge.                                                                         |
+| `display`               | `'table'` (the default) lists the gauge in the run's gauge table; `'inline'` draws it on its own line. |
+| `label`, `description`  | Short text shown with the gauge, and a longer explanation.                                             |
+| `href`, `color`, `icon` | A link, and how to draw it.                                                                            |
 
 `gauge.track(props)` is `update` plus memory: it reads the gauge's last value from the [`store`](#store), reports it as `previous`, and saves the new value for the next run.
 

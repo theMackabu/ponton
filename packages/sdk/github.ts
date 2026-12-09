@@ -37,18 +37,40 @@ export function writeSummary() {
   if (!file || (!notes.length && !gauges.size)) return
   let out = `### ${process.env.PONTON_JOB_LABEL ?? process.env.PONTON_JOB_NAME ?? 'ponton'}\n\n`
   if (gauges.size) {
-    const lines = [...gauges].map(([name, g]) => {
+    const rows = [...gauges].map(([name, g]) => {
       const { value, delta, ratio } = formatGauge(g)
       const filled = ratio === null ? 0 : Math.round(ratio * 10)
       const bar = ratio === null ? '' : `\`${'█'.repeat(filled)}${'░'.repeat(10 - filled)}\``
-      const title = g.href ? `[**${inline(name)}**](${g.href})` : `**${inline(name)}**`
       const color = g.type === 'status' ? '' : dot(g.color)
-      const reading = [glyph(g.icon), title, color, bar, value, delta && `(${delta})`].filter(Boolean).join(' ')
-      const details = [g.label, g.description].filter(Boolean).map((s) => inline(s!))
-      return [reading, ...details].join(' · ')
+      return {
+        inline: g.display === 'inline',
+        icon: glyph(g.icon),
+        name: inline(name),
+        href: g.href,
+        value: [color, bar, value, delta && `(${delta})`].filter(Boolean).join(' '),
+        details: [g.label, g.description].filter(Boolean).map((s) => inline(s!)),
+      }
     })
-    out += `${lines.join('  \n')}\n`
-    out += '\n'
+
+    const table = rows.filter((row) => !row.inline)
+    if (table.length) {
+      const details = table.some((row) => row.details.length)
+      out += details ? '| Gauge | Value | Details |\n|---|---|---|\n' : '| Gauge | Value |\n|---|---|\n'
+      for (const row of table) {
+        const title = row.href ? `[${row.name}](${row.href})` : row.name
+        const gauge = [row.icon, title].filter(Boolean).join(' ')
+        out += `| ${gauge} | ${row.value} |${details ? ` ${row.details.join(' — ')} |` : ''}\n`
+      }
+      out += '\n'
+    }
+
+    const lines = rows
+      .filter((row) => row.inline)
+      .map((row) => {
+        const title = row.href ? `[**${row.name}**](${row.href})` : `**${row.name}**`
+        return [[row.icon, title, row.value].filter(Boolean).join(' '), ...row.details].join(' · ')
+      })
+    if (lines.length) out += `${lines.join('  \n')}\n\n`
   }
   if (notes.length) out += `${notes.join('\n')}\n\n`
   appendFileSync(file, out)

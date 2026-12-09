@@ -1,5 +1,5 @@
 import { api, background, mode } from './client.ts'
-import { describeGauge, type GaugeState, type GaugeType } from './format.ts'
+import { describeGauge, type GaugeDisplay, type GaugeState, type GaugeType } from './format.ts'
 import { githubGauge } from './github.ts'
 import { store } from './store.ts'
 import type { Color, Icon } from './style.ts'
@@ -11,6 +11,7 @@ export interface GaugeProps {
   max?: number
   previous?: number
   state?: GaugeState
+  display?: GaugeDisplay
   label?: string
   description?: string
   href?: string

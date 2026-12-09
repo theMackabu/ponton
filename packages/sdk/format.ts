@@ -1,6 +1,9 @@
 export const GaugeTypes = ['percent', 'number', 'bytes', 'duration', 'status'] as const
 export type GaugeType = (typeof GaugeTypes)[number]
 
+export const GaugeDisplays = ['table', 'inline'] as const
+export type GaugeDisplay = (typeof GaugeDisplays)[number]
+
 export const GaugeStates = ['pass', 'warn', 'fail', 'pending', 'skipped'] as const
 export type GaugeState = (typeof GaugeStates)[number]
 

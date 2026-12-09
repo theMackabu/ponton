@@ -57,7 +57,7 @@ const FILES: Record<string, string> = {
     import { bundleSize } from 'ponton/recipes'
 
     await bundleSize({ path: 'README.md', limit: 1000 })
-    new Gauge('Deploy', { type: 'status', icon: Icons.Rocket }).update({ state: 'pass', color: 'green' })
+    new Gauge('Deploy', { type: 'status', display: 'inline', icon: Icons.Rocket }).update({ state: 'pass', color: 'green' })
   `,
   '.ponton/script.ts': `
     import { annotate, context, run, stop } from 'ponton';
@@ -178,6 +178,10 @@ test('a push runs every top-level job file and records what the jobs reported', 
       ['Coverage', 'percent', 0.87, null, null, null, null, null],
       ['Deploy', 'status', null, null, null, 'pass', 'rocket', 'green'],
     ],
+  )
+  assert.deepEqual(
+    run.gauges.map((g: any) => g.display),
+    ['table', 'table', 'inline'],
   )
   const coverage = run.gauges.find((g: any) => g.name === 'Coverage')
   assert.deepEqual([coverage.label, coverage.description], ['87%', 'line coverage'])

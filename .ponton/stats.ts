@@ -20,7 +20,11 @@ await new Gauge('Source lines', { type: 'number', unit: 'lines', icon: Icons.Cod
 await new Gauge('Test lines', { type: 'number', unit: 'lines', icon: Icons.Flask }).track({ value: lines(tests) })
 
 const ratio = lines(tests) / lines(source)
-new Gauge('Test to source ratio', { icon: Icons.Chart, description: 'test lines per source line' }).update({
+new Gauge('Test to source ratio', {
+  display: 'inline',
+  icon: Icons.Chart,
+  description: 'test lines per source line',
+}).update({
   value: Math.min(ratio, 1),
   color: ratio >= 0.15 ? 'green' : 'yellow',
 })
