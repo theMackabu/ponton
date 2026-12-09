@@ -39,13 +39,4 @@ export class Vault {
       throw new Error('a secret could not be decrypted: the secret key does not match the one it was stored with')
     }
   }
-
-  opens(value: string): boolean {
-    try {
-      this.decrypt(value)
-      return true
-    } catch {
-      return false
-    }
-  }
 }

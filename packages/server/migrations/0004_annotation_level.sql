@@ -1,1 +1,0 @@
-ALTER TABLE annotations ADD COLUMN level TEXT NOT NULL DEFAULT 'notice';

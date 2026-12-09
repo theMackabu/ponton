@@ -1,1 +1,0 @@
-ALTER TABLE gauges ADD COLUMN display TEXT NOT NULL DEFAULT 'table';

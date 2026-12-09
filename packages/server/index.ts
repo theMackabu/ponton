@@ -7,7 +7,6 @@ import { dockerExecutor, hostExecutor } from './executor.ts'
 import { createApp } from './http/app.ts'
 import { lockDataDir } from './lock.ts'
 import { Scheduler } from './scheduler.ts'
-import { encryptStored } from './upgrade.ts'
 import { Vault } from './vault.ts'
 
 const PRUNE_INTERVAL = 60 * 60 * 1000
@@ -39,7 +38,6 @@ async function start(opts: ServerOptions, unlock: () => void) {
   const executor = opts.executor === 'docker' ? await dockerExecutor() : hostExecutor()
   const db = new Db(join(opts.dataDir, 'ponton.db'))
   const vault = new Vault(opts.dataDir)
-  encryptStored(db, vault)
 
   let port = opts.port
   const scheduler = new Scheduler(db, executor, vault, {

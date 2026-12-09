@@ -25,6 +25,7 @@ CREATE TABLE runs (
   finishedAt TEXT
 );
 CREATE INDEX runs_branch ON runs (repo, branch, id);
+CREATE INDEX runs_finished ON runs (finishedAt);
 
 CREATE TABLE jobs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -68,6 +69,7 @@ CREATE TABLE annotations (
   runId INTEGER NOT NULL,
   jobId INTEGER NOT NULL,
   kind TEXT NOT NULL,
+  level TEXT NOT NULL DEFAULT 'notice',
   label TEXT,
   description TEXT,
   href TEXT,
@@ -84,7 +86,13 @@ CREATE TABLE gauges (
   runId INTEGER NOT NULL,
   name TEXT NOT NULL,
   jobId INTEGER NOT NULL,
+  type TEXT NOT NULL DEFAULT 'percent',
   value REAL,
+  unit TEXT,
+  max REAL,
+  previous REAL,
+  state TEXT,
+  display TEXT NOT NULL DEFAULT 'table',
   label TEXT,
   description TEXT,
   href TEXT,
@@ -101,3 +109,9 @@ CREATE TABLE store (
   updatedAt TEXT NOT NULL,
   PRIMARY KEY (repo, key)
 );
+
+CREATE TABLE images (
+  tag TEXT PRIMARY KEY,
+  lastUsedAt TEXT NOT NULL
+);
+CREATE INDEX images_used ON images (lastUsedAt);
