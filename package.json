@@ -1,0 +1,25 @@
+{
+  "name": "ponton",
+  "version": "0.1.0",
+  "description": "A small, scriptable, push-triggered CI server. Jobs are TypeScript files in .ponton/.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "ponton": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/job/sdk/index.ts"
+  },
+  "scripts": {
+    "serve": "node src/cli.ts serve",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0"
+  }
+}

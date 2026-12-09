@@ -1,0 +1,31 @@
+name: ponton
+on: push
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.ponton.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ponton
+        uses: OWNER/ponton@main
+        with:
+          list-only: true
+
+  job:
+    needs: discover
+    if: needs.discover.outputs.jobs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.discover.outputs.jobs) }}
+    name: ${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: OWNER/ponton@main
+        with:
+          job: ${{ matrix.job }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

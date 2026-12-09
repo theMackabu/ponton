@@ -1,0 +1,51 @@
+name: ponton jobs
+description: Run a repo's .ponton/ jobs on a GitHub Actions runner, with annotations and gauges in the job summary.
+inputs:
+  job:
+    description: Name of one job to run (the filename without extension). Runs every job in order when empty.
+    required: false
+    default: ''
+  list-only:
+    description: Only set the `jobs` output, without running anything.
+    required: false
+    default: 'false'
+  store:
+    description: Persist the key/value store between workflow runs with the Actions cache.
+    required: false
+    default: 'true'
+  node-version:
+    description: Node version to install. Must be 24 or newer.
+    required: false
+    default: '24'
+outputs:
+  jobs:
+    description: JSON array of the job names found in .ponton/, for use as a matrix.
+    value: ${{ steps.list.outputs.jobs }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - id: list
+      shell: bash
+      run: echo "jobs=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
+    - if: inputs.list-only != 'true' && inputs.store == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/ponton-store.json
+        key: ponton-store-${{ inputs.job || 'all' }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: ponton-store-${{ inputs.job || 'all' }}-
+    - if: inputs.list-only != 'true'
+      shell: bash
+      env:
+        PONTON_LOCAL_STORE: ${{ runner.temp }}/ponton-store.json
+        PONTON_JOB: ${{ inputs.job }}
+      run: |
+        [ -f "$PONTON_LOCAL_STORE" ] || echo '{}' > "$PONTON_LOCAL_STORE"
+        node "$GITHUB_ACTION_PATH/src/cli.ts" run $PONTON_JOB
+    - if: always() && inputs.list-only != 'true' && inputs.store == 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/ponton-store.json
+        key: ponton-store-${{ inputs.job || 'all' }}-${{ github.run_id }}-${{ github.run_attempt }}

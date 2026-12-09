@@ -1,0 +1,31 @@
+name: ponton
+on:
+  push:
+  pull_request:
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.ponton.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ponton
+        uses: ./
+        with:
+          list-only: true
+
+  job:
+    needs: discover
+    if: needs.discover.outputs.jobs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.discover.outputs.jobs) }}
+    name: ${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          job: ${{ matrix.job }}
