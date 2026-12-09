@@ -43,6 +43,7 @@ const FILES: Record<string, string> = {
     const count = ((await store.get<number>('count')) ?? 0) + 1
     await store.set('count', count)
     console.log('run number ' + count)
+    await new Gauge('Shared', { type: 'number' }).track({ value: 1 })
     coverage.update({ value: 0.5 })
     coverage.update({ value: 0.87, label: '87%' })
     annotate({ label: 'Preview', href: 'https://example.com/preview' })
@@ -56,6 +57,7 @@ const FILES: Record<string, string> = {
     import { bundleSize } from 'ponton/recipes'
 
     await bundleSize({ path: 'README.md', limit: 1000 })
+    await new Gauge('Shared', { type: 'number' }).track({ value: 100 })
     new Gauge('Deploy', { type: 'status', display: 'inline', icon: Icons.Rocket }).update({ state: 'pass', color: 'green' })
   `,
   '.ponton/script.ts': `
@@ -193,6 +195,8 @@ test('a push runs every top-level job file and records what the jobs reported', 
       ['Bundle size', 'bytes', 6, 1000, null, null, 'table', 'scale', 'green'],
       ['Coverage', 'percent', 0.87, null, null, null, 'table', null, null],
       ['Deploy', 'status', null, null, null, 'pass', 'inline', 'rocket', 'green'],
+      ['Shared', 'number', 1, null, null, null, 'table', null, null],
+      ['Shared', 'number', 100, null, null, null, 'table', null, null],
     ],
   )
   const coverage = gauge(run, 'Coverage')
@@ -252,6 +256,13 @@ test('the store persists between runs, and a signed webhook triggers one', async
   assert.equal(run.trigger, 'push')
   assert.match(await logOf(run, 'checks'), /run number 2/)
   assert.equal(gauge(run, 'Bundle size').previous, 6)
+  assert.deepEqual(
+    run.gauges.filter((g) => g.name === 'Shared').map((g) => [g.value, g.previous]),
+    [
+      [1, 1],
+      [100, 100],
+    ],
+  )
 })
 
 test('a tracked gauge on a new branch compares against the default branch', async () => {

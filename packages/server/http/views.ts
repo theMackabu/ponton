@@ -52,7 +52,7 @@ export function views(db: Db) {
     run: (row: RunRow): RunView => ({
       ...row,
       jobs: db.all<JobRow>(`SELECT ${JOB_COLUMNS} FROM jobs WHERE runId = ? ORDER BY id`, row.id).map(job),
-      gauges: db.all<GaugeRow>('SELECT * FROM gauges WHERE runId = ? ORDER BY name', row.id),
+      gauges: db.all<GaugeRow>('SELECT * FROM gauges WHERE runId = ? ORDER BY name, jobId', row.id),
       annotations: db.all<AnnotationRow>('SELECT * FROM annotations WHERE runId = ? ORDER BY id', row.id),
     }),
     getJob(id: string): Omit<JobRow, 'token'> {

@@ -99,8 +99,9 @@ CREATE TABLE gauges (
   color TEXT,
   icon TEXT,
   updatedAt TEXT NOT NULL,
-  PRIMARY KEY (runId, name)
+  PRIMARY KEY (jobId, name)
 );
+CREATE INDEX gauges_run ON gauges (runId);
 
 CREATE TABLE store (
   repo TEXT NOT NULL,

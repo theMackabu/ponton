@@ -34,7 +34,7 @@ export class Gauge {
   }
 
   async track(props: GaugeProps = {}): Promise<void> {
-    const key = (branch: string) => `gauge:${this.name}@${branch}`
+    const key = (branch: string) => `gauge:${context.name ?? 'local'}:${this.name}@${branch}`
     const branch = context.branch?.name ?? 'local'
     const previous =
       (await store.get<number>(key(branch))) ??

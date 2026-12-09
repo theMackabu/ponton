@@ -58,7 +58,7 @@ export function jobRoutes({ db }: Deps): Route[] {
         db.run(
           `INSERT INTO gauges (runId, name, jobId, type, value, unit, max, previous, state, display, label, description, href, color, icon, updatedAt)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT (runId, name) DO UPDATE SET jobId = excluded.jobId, type = excluded.type, value = excluded.value,
+           ON CONFLICT (jobId, name) DO UPDATE SET type = excluded.type, value = excluded.value,
              unit = excluded.unit, max = excluded.max, previous = excluded.previous, state = excluded.state,
              display = excluded.display, label = excluded.label, description = excluded.description, href = excluded.href,
              color = excluded.color, icon = excluded.icon, updatedAt = excluded.updatedAt`,

@@ -61,7 +61,9 @@ await new Gauge('Bundle size', { type: 'bytes' }).track({ value: 412_000, max: 5
 | `label`, `description`  | Short text shown with the gauge, and a longer explanation.                                             |
 | `href`, `color`, `icon` | A link, and how to draw it.                                                                            |
 
-`gauge.track(props)` is `update` plus memory: it reads the gauge's last value from the [`store`](#store), reports it as `previous`, and saves the new value for the next run. Values are remembered per branch; a branch with no earlier value compares against the default branch.
+`gauge.track(props)` is `update` plus memory: it reads the gauge's last value from the [`store`](#store), reports it as `previous`, and saves the new value for the next run. Values are remembered per job and branch; a branch with no earlier value compares against the default branch.
+
+Gauges belong to the job that reports them, so two jobs can each have a gauge with the same name without overwriting each other.
 
 `annotate()` and `gauge.update()` do not need to be awaited; the runner flushes pending requests before the job exits. `gauge.track()` reads the store, so await it.
 
