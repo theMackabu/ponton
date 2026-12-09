@@ -299,10 +299,11 @@ export class Scheduler {
       error = (err as Error).message
     }
 
+    await this.removeDir(workDir, spec?.image)
+
     const status: Status = this.canceled.delete(id) ? 'canceled' : exitCode === 0 && !error ? 'passed' : 'failed'
     if (status === 'canceled') error = null
     log('system', `Job ${status}${error ? `: ${error}` : exitCode ? ` (exit code ${exitCode})` : ''}`)
-    await this.removeDir(workDir, spec?.image)
     this.db.run(
       'UPDATE jobs SET status = ?, exitCode = ?, error = ?, finishedAt = ? WHERE id = ?',
       status,
