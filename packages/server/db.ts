@@ -143,6 +143,17 @@ export class Db {
     return Number(this.prepare(query).run(...params).lastInsertRowid)
   }
 
+  transaction(fn: () => void) {
+    this.sql.exec('BEGIN')
+    try {
+      fn()
+      this.sql.exec('COMMIT')
+    } catch (err) {
+      this.sql.exec('ROLLBACK')
+      throw err
+    }
+  }
+
   close() {
     this.statements.clear()
     this.sql.close()

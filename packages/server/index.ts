@@ -7,6 +7,7 @@ import { dockerExecutor, hostExecutor } from './executor.ts'
 import { createApp } from './http/app.ts'
 import { lockDataDir } from './lock.ts'
 import { Scheduler } from './scheduler.ts'
+import { encryptStored } from './upgrade.ts'
 import { Vault } from './vault.ts'
 
 const PRUNE_INTERVAL = 60 * 60 * 1000
@@ -21,21 +22,6 @@ export interface ServerOptions {
   retentionDays: number
   token?: string
   jobApiUrl?: string
-}
-
-function encryptStored(db: Db, vault: Vault) {
-  const secrets = db.all<{ repo: string; key: string; value: string }>('SELECT repo, key, value FROM secrets')
-  for (const { repo, key, value } of secrets) {
-    if (vault.isEncrypted(value)) continue
-    db.run('UPDATE secrets SET value = ? WHERE repo = ? AND key = ?', vault.encrypt(value), repo, key)
-  }
-  const repos = db.all<{ name: string; webhookSecret: string }>(
-    'SELECT name, webhookSecret FROM repos WHERE webhookSecret IS NOT NULL',
-  )
-  for (const { name, webhookSecret } of repos) {
-    if (vault.isEncrypted(webhookSecret)) continue
-    db.run('UPDATE repos SET webhookSecret = ? WHERE name = ?', vault.encrypt(webhookSecret), name)
-  }
 }
 
 export async function startServer(opts: ServerOptions) {
