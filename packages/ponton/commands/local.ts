@@ -16,11 +16,20 @@ function git(...args: string[]): string {
 
 function jobFiles(dir: string, names: string[]): string[] {
   if (!existsSync(dir)) return []
-  return readdirSync(dir, { withFileTypes: true })
+  const files = readdirSync(dir, { withFileTypes: true })
     .filter((f) => f.isFile() && JOB_FILE.test(f.name) && !/\.d\.m?ts$/.test(f.name))
     .map((f) => f.name)
-    .filter((f) => !names.length || names.includes(jobName(f).name))
     .sort()
+  if (!names.length) return files
+
+  const known = files.map((f) => jobName(f).name)
+  const unknown = names.filter((name) => !known.includes(name))
+  if (unknown.length) {
+    fail(
+      `no job named ${unknown.map((name) => `"${name}"`).join(', ')} in .ponton/ (found: ${known.join(', ') || 'none'})`,
+    )
+  }
+  return files.filter((f) => names.includes(jobName(f).name))
 }
 
 export async function local(names: string[]) {

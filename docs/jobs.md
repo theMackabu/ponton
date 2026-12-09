@@ -62,7 +62,7 @@ Run jobs against the current working tree without a server:
 
 ```sh
 ponton run              # run all jobs sequentially
-ponton run checks lint  # run specific jobs by name
+ponton run checks lint  # run specific jobs by name; an unknown name is an error
 ponton run --matrix     # print discovered jobs as JSON: [{ job, label }]
 ```
 
