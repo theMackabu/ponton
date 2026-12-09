@@ -52,4 +52,4 @@ Repo secrets are injected into the job environment (overriding `config.env`) and
 
 Secret names starting with `PONTON_` or equal to `CI` are reserved.
 
-[Execution](execution.md) · [Writing jobs](jobs.md) · [Config resolver](../src/server/config.ts)
+[Execution](execution.md) · [Writing jobs](jobs.md) · [Config resolver](../packages/server/config.ts)

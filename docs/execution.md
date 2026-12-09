@@ -27,4 +27,4 @@ Passing `--executor host` runs jobs directly on the server machine with the serv
 
 Each job enforces its configured `timeout` (default 60 minutes). On timeout or cancellation, the Docker executor removes the container with `docker rm -f`, and the host executor sends `SIGTERM` to the job's process group followed by `SIGKILL` after 5 seconds.
 
-[Configuration](config.md) · [Server and CLI](server.md) · [Scheduler](../src/server/scheduler.ts) · [Executor](../src/server/executor.ts) · [Image builder](../src/server/image.ts) · [Wrapper Dockerfile](../src/job/Dockerfile)
+[Configuration](config.md) · [Server and CLI](server.md) · [Scheduler](../packages/server/scheduler.ts) · [Executor](../packages/server/executor.ts) · [Image builder](../packages/server/image.ts) · [Wrapper Dockerfile](../packages/runner/Dockerfile)

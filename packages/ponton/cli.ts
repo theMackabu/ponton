@@ -5,9 +5,9 @@ import { availableParallelism, homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { describeGauge } from './job/sdk/format.ts'
-import { glyph } from './job/sdk/style.ts'
-import { JOB_FILE, jobName, resolveConfig } from './server/config.ts'
+import { describeGauge } from '../sdk/format.ts'
+import { glyph } from '../sdk/style.ts'
+import { JOB_FILE, jobName, resolveConfig } from '../server/config.ts'
 
 const USAGE = `ponton — a small push-triggered CI server
 
@@ -180,7 +180,7 @@ async function followLogs(jobId: string) {
 }
 
 async function serve() {
-  const { startServer } = await import('./server/index.ts')
+  const { startServer } = await import('../server/index.ts')
   const executor = flags.executor ?? process.env.PONTON_EXECUTOR ?? 'docker'
   if (executor !== 'docker' && executor !== 'host') fail('--executor must be docker or host')
   const host = flags.host ?? '127.0.0.1'
@@ -346,7 +346,7 @@ async function runLocal(names: string[]) {
     sha: process.env.GITHUB_SHA || gitOut('rev-parse', 'HEAD'),
   }
   const repo = process.env.GITHUB_REPOSITORY ?? 'local'
-  const entry = fileURLToPath(new URL('./job/entry.ts', import.meta.url))
+  const entry = fileURLToPath(new URL('../runner/entry.ts', import.meta.url))
 
   let failed = 0
   for (const [index, file] of files.entries()) {

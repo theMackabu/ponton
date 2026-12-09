@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { normalizeSize, resolveConfig } from '../src/server/config.ts'
+import { normalizeSize, resolveConfig } from '../packages/server/config.ts'
 
 const files = (map: Record<string, unknown>) => (file: string) => (file in map ? JSON.stringify(map[file]) : null)
 

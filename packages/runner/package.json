@@ -1,0 +1,5 @@
+{
+  "name": "@ponton/runner",
+  "private": true,
+  "type": "module"
+}

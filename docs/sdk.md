@@ -96,4 +96,4 @@ Ends the job immediately with the given exit code (default `0`, a pass). Command
 
 TypeScript types `Job`, `Task`, `JobContext`, `RunOptions`, `RunResult`, `Annotation`, `GaugeProps`, `GaugeType`, `GaugeState`, `Color`, and `Icon` are also exported from `'ponton'`.
 
-[Writing jobs](jobs.md) · [Recipes](recipes.md) · [GitHub Actions](github-actions.md) · [SDK exports](../src/job/sdk/index.ts) · [Step runner](../src/job/sdk/run.ts)
+[Writing jobs](jobs.md) · [Recipes](recipes.md) · [GitHub Actions](github-actions.md) · [SDK exports](../packages/sdk/index.ts) · [Step runner](../packages/sdk/run.ts)

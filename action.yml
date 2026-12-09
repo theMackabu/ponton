@@ -34,8 +34,8 @@ runs:
     - id: list
       shell: bash
       run: |
-        echo "jobs=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
-        echo "matrix=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --matrix)" >> "$GITHUB_OUTPUT"
+        echo "jobs=$(node "$GITHUB_ACTION_PATH/packages/ponton/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
+        echo "matrix=$(node "$GITHUB_ACTION_PATH/packages/ponton/cli.ts" run --matrix)" >> "$GITHUB_OUTPUT"
     - if: inputs.list-only != 'true' && inputs.store == 'true'
       uses: actions/cache/restore@v6
       with:
@@ -49,7 +49,7 @@ runs:
         PONTON_JOB: ${{ inputs.job }}
       run: |
         [ -f "$PONTON_LOCAL_STORE" ] || echo '{}' > "$PONTON_LOCAL_STORE"
-        node "$GITHUB_ACTION_PATH/src/cli.ts" run $PONTON_JOB
+        node "$GITHUB_ACTION_PATH/packages/ponton/cli.ts" run $PONTON_JOB
     - if: always() && inputs.list-only != 'true' && inputs.store == 'true'
       uses: actions/cache/save@v6
       with:

@@ -7,14 +7,15 @@ const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => `${entry.parentPath}/${entry.name}`)
+
 const lines = (paths: string[]) =>
   paths.reduce((total, path) => total + readFileSync(path, 'utf8').split('\n').length, 0)
 
-const source = files('src').filter((path) => path.endsWith('.ts'))
+const source = files('packages').filter((path) => path.endsWith('.ts'))
 const tests = files('test').filter((path) => path.endsWith('.ts'))
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 
-await bundleSize({ path: 'src', gauge: 'Source size' })
+await bundleSize({ path: 'packages', gauge: 'Source size' })
 await new Gauge('Source lines', { type: 'number', unit: 'lines', icon: Icons.Code }).track({ value: lines(source) })
 await new Gauge('Test lines', { type: 'number', unit: 'lines', icon: Icons.Flask }).track({ value: lines(tests) })
 

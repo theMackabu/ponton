@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { startServer } from '../src/server/index.ts'
+import { startServer } from '../packages/server/index.ts'
 
 const executor = process.env.PONTON_TEST_EXECUTOR === 'docker' ? 'docker' : 'host'
 const root = realpathSync(mkdtempSync(join(executor === 'docker' ? process.env.HOME! : tmpdir(), '.ponton-e2e-')))

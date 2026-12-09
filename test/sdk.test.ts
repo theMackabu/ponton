@@ -8,8 +8,8 @@ import {
   parseOxfmt,
   parsePrettier,
   parseTsc,
-} from '../src/job/recipes/index.ts'
-import { describeGauge, formatGauge } from '../src/job/sdk/format.ts'
+} from '../packages/recipes/index.ts'
+import { describeGauge, formatGauge } from '../packages/sdk/format.ts'
 
 test('gauges render their value by type', () => {
   assert.equal(describeGauge({ value: 0.873 }), '87.3%')

@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "test", ".ponton", "docs/examples"]
+  "include": ["packages", "test", ".ponton", "docs/examples"]
 }

@@ -2,7 +2,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
-import { JOB_DIR, prepareImage } from './image.ts'
+import { prepareImage, RUNNER_ENTRY } from './image.ts'
 
 const exec = promisify(execFile)
 const NODE_FLAGS = ['--disable-warning=ExperimentalWarning']
@@ -92,7 +92,7 @@ export async function dockerExecutor(): Promise<Executor> {
           '/opt/ponton/bin/node',
           spec.image,
           ...NODE_FLAGS,
-          '/opt/ponton/job/entry.ts',
+          '/opt/ponton/packages/runner/entry.ts',
           `/code/${spec.file}`,
         ],
         { stdio: ['ignore', 'pipe', 'pipe'] },
@@ -122,7 +122,7 @@ export function hostExecutor(): Executor {
     kind: 'host',
     apiHost: '127.0.0.1',
     start(spec) {
-      const child = spawn(process.execPath, [...NODE_FLAGS, join(JOB_DIR, 'entry.ts'), join(spec.codeDir, spec.file)], {
+      const child = spawn(process.execPath, [...NODE_FLAGS, RUNNER_ENTRY, join(spec.codeDir, spec.file)], {
         cwd: spec.codeDir,
         env: { ...env, PONTON_ENV_FILE: spec.envFile },
         stdio: ['ignore', 'pipe', 'pipe'],

@@ -17,7 +17,7 @@ Formatting follows [.oxfmtrc.json](../.oxfmtrc.json), which is the Vite reposito
 
 ## Migrations
 
-The database schema lives in `src/migrations/NNNN_name.sql`. Add a new numbered SQL file to change the schema; the server applies any unseen migrations in order inside a transaction on startup.
+The database schema lives in `packages/server/migrations/NNNN_name.sql`. Add a new numbered SQL file to change the schema; the server applies any unseen migrations in order inside a transaction on startup.
 
 ## Dogfooding
 
@@ -25,13 +25,16 @@ Ponton tests itself with Ponton: `.ponton/` contains its own jobs (`test.ts`, `t
 
 ## Layout
 
-| Path              | Role                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| `src/cli.ts`      | CLI entry point for server, API client, and `ponton run`                                     |
-| `src/server/`     | HTTP server, SQLite wrapper, scheduler, git mirror, Docker/host executors, and image builder |
-| `src/job/`        | Container wrapper Dockerfile, job entry loader, `'ponton'` SDK, and `'ponton/recipes'`       |
-| `src/migrations/` | Ordered SQLite schema migrations applied automatically on startup                            |
-| `.ponton/`        | Ponton's own CI jobs                                                                         |
-| `test/`           | Unit tests for config resolution and end-to-end server/job tests                             |
+| Path                | Role                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `packages/ponton/`  | The `ponton` CLI: server commands, API client, and `ponton run`                                             |
+| `packages/server/`  | HTTP server, SQLite wrapper, scheduler, git mirror, Docker/host executors, image builder, and `migrations/` |
+| `packages/sdk/`     | What jobs import as `'ponton'`                                                                              |
+| `packages/recipes/` | What jobs import as `'ponton/recipes'`                                                                      |
+| `packages/runner/`  | The job entry loader and the Dockerfile that wraps job images with it, the SDK, and the recipes             |
+| `.ponton/`          | Ponton's own CI jobs                                                                                        |
+| `test/`             | Unit tests for config resolution, gauge formatting, and recipe parsers, and end-to-end server/job tests     |
 
-[All docs](index.md) · [Unit tests](../test/config.test.ts) · [E2E tests](../test/e2e.test.ts) · [Initial migration](../src/migrations/0001_init.sql) · [Self-test workflow](../.github/workflows/ponton.yml)
+The packages import each other by relative path, and the root `package.json` holds the only dependencies, so there is still no build or link step.
+
+[All docs](index.md) · [Unit tests](../test/config.test.ts) · [E2E tests](../test/e2e.test.ts) · [Initial migration](../packages/server/migrations/0001_init.sql) · [Self-test workflow](../.github/workflows/ponton.yml)

@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { GaugeStates, GaugeTypes, type GaugeState, type GaugeType } from '../job/sdk/format.ts'
+import { GaugeStates, GaugeTypes, type GaugeState, type GaugeType } from '../sdk/format.ts'
 import type { Db, JobRow, RepoRow, RunRow } from './db.ts'
 import type { LogLine, Scheduler } from './scheduler.ts'
 import { HttpError, now } from './util.ts'

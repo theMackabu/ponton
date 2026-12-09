@@ -8,7 +8,10 @@ import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
 
-export const JOB_DIR = fileURLToPath(new URL('../job', import.meta.url))
+const PACKAGES = fileURLToPath(new URL('..', import.meta.url))
+const IMAGE_PACKAGES = ['runner', 'sdk', 'recipes']
+
+export const RUNNER_ENTRY = join(PACKAGES, 'runner', 'entry.ts')
 
 type Log = (stream: 'stdout' | 'stderr', text: string) => void
 
@@ -20,17 +23,18 @@ export interface ImageSpec {
   onLine: Log
 }
 
-function hashDir(dir: string): string {
+function hashPackages(): string {
   const hash = createHash('sha256')
-  const entries = readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .sort()
-  for (const path of entries) hash.update(path.slice(dir.length)).update(readFileSync(path))
+  const entries = IMAGE_PACKAGES.flatMap((name) =>
+    readdirSync(join(PACKAGES, name), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name)),
+  ).sort()
+  for (const path of entries) hash.update(path.slice(PACKAGES.length)).update(readFileSync(path))
   return hash.digest('hex')
 }
 
-const runner = hashDir(JOB_DIR)
+const runner = hashPackages()
 const wrapping = new Map<string, Promise<void>>()
 
 function docker(args: string[], onLine: Log): Promise<void> {
@@ -72,7 +76,9 @@ async function wrap(base: string, tag: string, onLine: Log): Promise<void> {
       `NODE=${musl ? 'node:26-alpine' : 'node:26-slim'}`,
       '--build-arg',
       `RUN_AS=${user || 'root'}`,
-      JOB_DIR,
+      '-f',
+      join(PACKAGES, 'runner', 'Dockerfile'),
+      PACKAGES,
     ],
     onLine,
   )

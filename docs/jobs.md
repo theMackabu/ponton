@@ -69,4 +69,4 @@ Local runs print gauges and annotations to stdout and persist `store` to a JSON 
 
 See the [examples](recipes.md#examples) for real jobs: the ones this repository runs on itself, and longer ones for checks and preview deploys.
 
-[SDK reference](sdk.md) · [Configuration](config.md) · [Job runner](../src/job/entry.ts) · [CLI](../src/cli.ts)
+[SDK reference](sdk.md) · [Configuration](config.md) · [Job runner](../packages/runner/entry.ts) · [CLI](../packages/ponton/cli.ts)

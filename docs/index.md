@@ -1,6 +1,6 @@
 # Ponton docs
 
-To follow a push from trigger to exit, start with [push triggers](server.md#push-triggers), then follow [job discovery](jobs.md), [image preparation and execution](execution.md), and the [job runner](../src/job/entry.ts).
+To follow a push from trigger to exit, start with [push triggers](server.md#push-triggers), then follow [job discovery](jobs.md), [image preparation and execution](execution.md), and the [job runner](../packages/runner/entry.ts).
 
 | Where to start                      | What it covers                                                             |
 | ----------------------------------- | -------------------------------------------------------------------------- |

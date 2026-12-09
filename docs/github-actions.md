@@ -31,4 +31,4 @@ The action sets two outputs: `jobs`, a JSON array of discovered job names, and `
 - `store` is backed by a JSON file restored and saved with `actions/cache`, scoped per job in a matrix with branch and default-branch fallback.
 - Secrets come from step `env`. Job config `env` and `label` apply; `size`, `image`, `dockerfile`, and `timeout` are ignored because GitHub controls the runner.
 
-[SDK reference](sdk.md) · [Action definition](../action.yml) · [Matrix workflow](examples/github-workflow.yml) · [Self-test workflow](../.github/workflows/ponton.yml) · [GitHub adapter](../src/job/sdk/github.ts)
+[SDK reference](sdk.md) · [Action definition](../action.yml) · [Matrix workflow](examples/github-workflow.yml) · [Self-test workflow](../.github/workflows/ponton.yml) · [GitHub adapter](../packages/sdk/github.ts)

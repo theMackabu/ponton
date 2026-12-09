@@ -5,14 +5,14 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "ponton": "./src/cli.ts"
+    "ponton": "./packages/ponton/cli.ts"
   },
   "exports": {
-    ".": "./src/job/sdk/index.ts",
-    "./recipes": "./src/job/recipes/index.ts"
+    ".": "./packages/sdk/index.ts",
+    "./recipes": "./packages/recipes/index.ts"
   },
   "scripts": {
-    "serve": "node src/cli.ts serve",
+    "serve": "node packages/ponton/cli.ts serve",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",

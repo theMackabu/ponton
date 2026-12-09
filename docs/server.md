@@ -64,4 +64,4 @@ chmod +x /path/to/myapp.git/hooks/post-receive
 
 State lives in `<data>/ponton.db` (SQLite in WAL mode) alongside bare git mirrors in `<data>/mirrors/`. Secrets are stored unencrypted in the database. Any runs still `queued` or `running` when the server stops are marked `failed` on the next startup.
 
-[HTTP API](api.md) · [Execution](execution.md) · [CLI](../src/cli.ts) · [Server](../src/server/index.ts) · [Database](../src/server/db.ts)
+[HTTP API](api.md) · [Execution](execution.md) · [CLI](../packages/ponton/cli.ts) · [Server](../packages/server/index.ts) · [Database](../packages/server/db.ts)

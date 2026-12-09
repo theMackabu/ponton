@@ -62,4 +62,4 @@ The parsers behind the checks are exported too (`parseTsc`, `parseEslint`, `pars
 | [examples/checks.ts](examples/checks.ts)                                                                                          | Several recipes in one job, followed by a build, a bundle size limit, and an audit gauge.                        |
 | [examples/preview.ts](examples/preview.ts)                                                                                        | A preview deploy: status and duration gauges, a link to the preview, and the store remembering the previous one. |
 
-[SDK reference](sdk.md) · [Writing jobs](jobs.md) · [Recipe sources](../src/job/recipes/index.ts)
+[SDK reference](sdk.md) · [Writing jobs](jobs.md) · [Recipe sources](../packages/recipes/index.ts)
