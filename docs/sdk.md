@@ -41,6 +41,14 @@ Per-repo JSON key/value store persisted across runs (also exported as `Store`):
 - `await store.set(key, value)`: stores any JSON-serializable value.
 - `await store.delete(key)`: removes a key.
 
+## `context`
+
+The job's `JobContext`: `{ id, name, repo, run: { id }, branch: { name, sha } }`.
+
+## `stop(code?)`
+
+Ends the job immediately with the given exit code (default `0`, a pass). Commands still running are killed and pending annotations and gauge updates are sent first. It works by throwing, so code after it does not run; do not call it inside a `try` block that would catch it.
+
 TypeScript types `Job`, `Task`, `JobContext`, `RunOptions`, `RunResult`, `Annotation`, and `GaugeProps` are also exported from `'ponton'`.
 
 [Writing jobs](jobs.md) · [GitHub Actions](github-actions.md) · [SDK exports](../src/job/sdk/index.ts) · [Step runner](../src/job/sdk/run.ts)

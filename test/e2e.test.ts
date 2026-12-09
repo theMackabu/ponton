@@ -47,6 +47,14 @@ const FILES: Record<string, string> = {
     export default [first, second];
   `,
   '.ponton/broken.ts': `export default async () => 3;\n`,
+  '.ponton/script.ts': `
+    import { annotate, context, run, stop } from 'ponton';
+
+    await run('echo "script on ' + context.branch.name + '"');
+    annotate({ label: 'From a script' });
+    if (context.name === 'script') stop(4);
+    console.log('unreachable');
+  `,
   '.ponton/alpine.config.json': JSON.stringify({ image: 'alpine:3.22' }),
   '.ponton/alpine.ts': `import { run } from 'ponton';\nexport default () => run('test -f /etc/alpine-release && echo on alpine || echo not alpine');\n`,
   '.ponton/custom.Dockerfile': `FROM debian:bookworm-slim\nENV BUILT_FROM=dockerfile\n`,
@@ -120,6 +128,7 @@ test('a push runs every top-level job file and records what the jobs reported', 
       ['broken', 'Broken', 'failed', 3],
       ['checks', 'All the checks', 'passed', 0],
       ['custom', 'Custom', 'passed', 0],
+      ['script', 'Script', 'failed', 4],
     ],
   );
   assert.equal(run.status, 'failed');
@@ -142,6 +151,7 @@ test('a push runs every top-level job file and records what the jobs reported', 
   assert.deepEqual(
     run.annotations.map((a: any) => [a.kind, a.label, a.filename, a.line, a.href]).sort(),
     [
+      ['attachment', 'From a script', null, null, null],
       ['attachment', 'Heads up', null, null, null],
       ['code', 'Lint', 'README.md', 1, null],
       ['link', 'Preview', null, null, 'https://example.com/preview'],
@@ -158,6 +168,11 @@ test('a push runs every top-level job file and records what the jobs reported', 
   const alpine = run.jobs.find((j: any) => j.name === 'alpine');
   const alpineLog = (await api('GET', `/api/jobs/${alpine.id}/logs`)).body as string;
   assert.match(alpineLog, executor === 'docker' ? /^on alpine$/m : /^not alpine$/m);
+
+  const script = run.jobs.find((j: any) => j.name === 'script');
+  const scriptLog = (await api('GET', `/api/jobs/${script.id}/logs`)).body as string;
+  assert.match(scriptLog, /^script on main$/m);
+  assert.doesNotMatch(scriptLog, /unreachable/);
 
   const custom = run.jobs.find((j: any) => j.name === 'custom');
   const customLog = (await api('GET', `/api/jobs/${custom.id}/logs`)).body as string;
@@ -190,7 +205,7 @@ test('a new push to a branch cancels the run it replaces, and follow streams log
     join(repoDir, '.ponton/checks.ts'),
     `import { run } from 'ponton';\nexport default async () => { console.log('started'); await run('sleep 60'); };\n`,
   );
-  git('rm', '--quiet', '.ponton/broken.ts');
+  git('rm', '--quiet', '.ponton/broken.ts', '.ponton/script.ts');
   git('commit', '--quiet', '-am', 'slow job');
 
   const first = (await api('POST', '/api/repos/demo/runs', { branch: 'slow' })).body;

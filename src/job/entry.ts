@@ -28,18 +28,35 @@ process.on('SIGTERM', () => {
   process.exit(143);
 });
 
-const context = JSON.parse(process.env.PONTON_CONTEXT ?? '{}');
+let finishing = false;
+async function finish(code: number): Promise<never> {
+  if (finishing) return new Promise<never>(() => {});
+  finishing = true;
+  sdk.__killChildren();
+  await sdk.__flush();
+  process.exit(code);
+}
+
+function failure(err: unknown): number {
+  if (err instanceof sdk.__StopSignal) return err.code;
+  console.error(`\n${err instanceof sdk.RunError ? err.message : err instanceof Error ? (err.stack ?? err.message) : err}`);
+  return 1;
+}
+
+process.on('uncaughtException', (err) => void finish(failure(err)));
+process.on('unhandledRejection', (err) => void finish(failure(err)));
 
 let exitCode = 0;
 try {
   const mod = await import(pathToFileURL(file).href);
   const exported = mod.default?.default ?? mod.default;
-  const tasks = Array.isArray(exported) ? exported : [exported];
-  if (!tasks.length || tasks.some((t) => typeof t !== 'function')) {
-    throw new Error(`${file} must default-export a function or an array of functions`);
+  const script = exported === undefined || (typeof exported === 'object' && !Array.isArray(exported));
+  const tasks = script ? [] : Array.isArray(exported) ? exported : [exported];
+  if (tasks.some((t) => typeof t !== 'function')) {
+    throw new Error(`${file}: a default export must be a function or an array of functions`);
   }
   for (const task of tasks) {
-    const result = await task(context);
+    const result = await task(sdk.context);
     if (typeof result === 'number' && result !== 0) {
       console.error(`\nJob returned exit code ${result}`);
       exitCode = result;
@@ -47,10 +64,7 @@ try {
     }
   }
 } catch (err) {
-  console.error(`\n${err instanceof sdk.RunError ? err.message : err instanceof Error ? (err.stack ?? err.message) : err}`);
-  exitCode = 1;
+  exitCode = failure(err);
 }
 
-sdk.__killChildren();
-await sdk.__flush();
-process.exit(exitCode);
+await finish(exitCode);

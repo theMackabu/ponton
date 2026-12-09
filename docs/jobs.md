@@ -4,35 +4,34 @@ Create a TypeScript or JavaScript file in `.ponton/`:
 
 ```ts
 // .ponton/checks.ts
-import { run, annotate, Gauge, store } from 'ponton';
+import { run, annotate, context, Gauge, store } from 'ponton';
 
 const bundle = new Gauge('Bundle size');
 
-export default async ({ branch }) => {
-  await run('npm ci');
-  await run('npx tsc --noEmit', { label: 'Typecheck' });
+await run('npm ci');
+await run('npx tsc --noEmit', { label: 'Typecheck' });
 
-  const { stdout } = await run('du -k dist | cut -f1', { pipe: false });
-  const kb = Number(stdout);
-  const prev = (await store.get<number>('bundle-kb')) ?? kb;
-  const delta = kb - prev;
+const { stdout } = await run('du -k dist | cut -f1', { pipe: false });
+const kb = Number(stdout);
+const prev = (await store.get<number>('bundle-kb')) ?? kb;
+const delta = kb - prev;
 
-  await store.set('bundle-kb', kb);
-  bundle.update({
-    value: Math.min(kb / 500, 1),
-    label: `${kb} kB (${delta >= 0 ? '+' : ''}${delta})`,
-  });
+await store.set('bundle-kb', kb);
+bundle.update({
+  value: Math.min(kb / 500, 1),
+  label: `${kb} kB (${delta >= 0 ? '+' : ''}${delta})`,
+});
 
-  annotate({ label: 'Preview', href: `https://${branch.name}.preview.example.com` });
-};
+annotate({ label: 'Preview', href: `https://${context.branch.name}.preview.example.com` });
 ```
+
+The file is the job: it runs from top to bottom with top-level `await`, and the job passes when it reaches the end.
 
 ## Discovery and lifecycle
 
 - Every top-level `.ts`, `.mts`, `.js`, or `.mjs` file in `.ponton/` (excluding `.d.ts` / `.d.mts`) is a job. Files in subdirectories are ignored and can be imported as shared helpers.
 - `import ... from 'ponton'` is resolved by the runner via Node module hooks, so target repositories do not need to install `ponton`.
-- A job default-exports a function or an array of functions that run sequentially.
-- Each function receives a `JobContext` object:
+- A job is the module's top-level code. It reads its context from the `context` export of `ponton`:
 
 ```ts
 {
@@ -44,7 +43,8 @@ export default async ({ branch }) => {
 }
 ```
 
-- A job fails if it throws an error or returns a non-zero number (which becomes its exit code).
+- A job fails if it throws. `stop(code)` ends the job immediately with that exit code (`stop()` ends it successfully), after pending annotations and gauges are sent.
+- A file may instead default-export a function, or an array of functions that run sequentially. Each receives the context as its argument, and returning a non-zero number fails the job with that exit code.
 - On the server, jobs in a run execute in parallel in separate checkouts. Pushing to a branch cancels any run still in flight for that branch.
 
 ## Running locally
