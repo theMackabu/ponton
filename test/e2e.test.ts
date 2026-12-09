@@ -349,8 +349,16 @@ test('a second server on the same data directory refuses to start and touches no
 
 test('pruning removes runs older than the retention period and keeps recent ones', async () => {
   const runs = (await api<RunView[]>('GET', '/api/runs?limit=500')).body
-  const oldest = runs.at(-1)!
+  const oldest = (await api<RunView>('GET', `/api/runs/${runs.at(-1)!.id}`)).body
   const newest = runs[0]
+  const jobIds = oldest.jobs.map((j) => j.id).join(', ')
+  const count = (table: string, where: string) =>
+    query<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where}`)[0].n
+
+  assert.ok(count('logs', `jobId IN (${jobIds})`) > 0)
+  assert.ok(count('steps', `jobId IN (${jobIds})`) > 0)
+  assert.ok(count('gauges', `runId = ${oldest.id}`) > 0)
+  assert.ok(count('annotations', `runId = ${oldest.id}`) > 0)
 
   const db = new DatabaseSync(join(root, 'data', 'ponton.db'))
   db.prepare("UPDATE runs SET finishedAt = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(oldest.id)
@@ -359,14 +367,12 @@ test('pruning removes runs older than the retention period and keeps recent ones
 
   assert.equal((await api('GET', `/api/runs/${oldest.id}`)).status, 404)
   assert.equal((await api('GET', `/api/runs/${newest.id}`)).status, 200)
-  const orphans = query<{ n: number }>('SELECT COUNT(*) AS n FROM jobs WHERE runId NOT IN (SELECT id FROM runs)')
-  assert.equal(orphans[0].n, 0)
-  assert.equal(
-    query<{ n: number }>(
-      `SELECT COUNT(*) AS n FROM logs WHERE jobId IN (SELECT id FROM jobs WHERE runId = ${oldest.id})`,
-    )[0].n,
-    0,
-  )
+  assert.equal(count('jobs', `id IN (${jobIds})`), 0)
+  assert.equal(count('logs', `jobId IN (${jobIds})`), 0)
+  assert.equal(count('steps', `jobId IN (${jobIds})`), 0)
+  assert.equal(count('gauges', `runId = ${oldest.id}`), 0)
+  assert.equal(count('annotations', `runId = ${oldest.id}`), 0)
+  assert.ok(count('logs', '1 = 1') > 0)
 })
 
 test('an unused image is forgotten only once Docker confirms it is gone', async () => {
