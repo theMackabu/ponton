@@ -1,21 +1,29 @@
 # Configuration
 
-Optional per-job configuration lives in `.ponton/<job>.config.json` and merges over `.ponton/base.config.json`.
+Configuration is optional and lives in one file, `.ponton/config.json`:
 
 ```json
 {
-  "extends": "big.config.json",
-  "label": "Type checking",
-  "size": "medium",
-  "image": "node:26-alpine",
-  "env": { "FOO": "bar" },
-  "timeout": 30
+  "defaults": { "env": { "FOO": "bar" }, "timeout": 30 },
+  "presets": {
+    "big": { "size": "large" }
+  },
+  "jobs": {
+    "typecheck": { "label": "Type checking" },
+    "build": { "extends": "big", "image": "node:26-alpine" }
+  }
 }
 ```
 
+- `defaults` applies to every job.
+- `jobs.<name>` applies to the job in `.ponton/<name>.ts`. Jobs that are not listed just get the defaults.
+- `presets` are named settings that jobs pull in with `extends`.
+
+A job can also keep its settings next to it in `.ponton/<job>.config.json`, with shared settings in `.ponton/base.config.json`. Both styles can be mixed. Settings are merged in this order, later ones winning: `base.config.json`, `defaults`, `jobs.<name>`, `<job>.config.json`. `env` objects are merged key by key.
+
 | Field | Default | Description |
 | --- | --- | --- |
-| `extends` | — | Another JSON config file directly in `.ponton/` to inherit from. `env` objects are shallow-merged. |
+| `extends` | — | Settings to inherit: the name of a preset or another job in `config.json`, or a JSON config file directly in `.ponton/` (a name ending in `.json`). |
 | `label` | Derived from filename | Display name for the job. |
 | `size` | `micro` | Named preset or `{ "cores": number, "memory_mb"?: number }`. |
 | `image` | `node:26` | Any container image with a shell (glibc or Alpine/musl). Overridden by `dockerfile` if set. |

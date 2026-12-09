@@ -44,29 +44,91 @@ function merge(base: Raw, over: Raw): Raw {
   return { ...base, ...over, env: { ...(base.env as object), ...(over.env as object) } };
 }
 
-function load(file: string, read: (file: string) => string | null, seen: string[]): Raw {
-  if (file.includes('/') || file.includes('\\')) throw new Error(`"${file}": config files must sit directly in .ponton/`);
-  if (seen.includes(file)) throw new Error(`config "extends" cycle: ${[...seen, file].join(' -> ')}`);
-  const text = read(file);
-  if (text === null) {
-    if (seen.length) throw new Error(`${seen.at(-1)} extends ${file}, which does not exist`);
-    return {};
-  }
-  let raw: Raw;
+type Read = (file: string) => string | null;
+
+interface Shared {
+  defaults: Raw;
+  presets: Record<string, Raw>;
+  jobs: Record<string, Raw>;
+}
+
+const SHARED_FILE = 'config.json';
+
+function isObject(value: unknown): value is Raw {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parse(file: string, text: string): Raw {
+  let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch (err) {
     throw new Error(`${file}: ${(err as Error).message}`);
   }
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`${file}: must be a JSON object`);
-  const { extends: parent, ...own } = raw;
-  if (parent === undefined) return own;
-  if (typeof parent !== 'string') throw new Error(`${file}: "extends" must be a filename`);
-  return merge(load(parent, read, [...seen, file]), own);
+  if (!isObject(raw)) throw new Error(`${file}: must be a JSON object`);
+  return raw;
 }
 
-export function resolveConfig(job: string, read: (file: string) => string | null): JobConfig {
-  const raw = merge(load('base.config.json', read, []), load(`${job}.config.json`, read, []));
+function loadShared(read: Read): Shared {
+  const text = read(SHARED_FILE);
+  const raw = text === null ? {} : parse(SHARED_FILE, text);
+  const unknown = Object.keys(raw).filter((key) => !['defaults', 'presets', 'jobs'].includes(key));
+  if (unknown.length) throw new Error(`${SHARED_FILE}: unknown key "${unknown[0]}" (expected defaults, presets, jobs)`);
+  const section = (key: string): Raw => {
+    const value = raw[key] ?? {};
+    if (!isObject(value)) throw new Error(`${SHARED_FILE}: "${key}" must be an object`);
+    return value;
+  };
+  const entries = (key: string): Record<string, Raw> => {
+    const value = section(key);
+    for (const [name, entry] of Object.entries(value)) {
+      if (!isObject(entry)) throw new Error(`${SHARED_FILE}: ${key}.${name} must be an object`);
+    }
+    return value as Record<string, Raw>;
+  };
+  return { defaults: section('defaults'), presets: entries('presets'), jobs: entries('jobs') };
+}
+
+function expand(raw: Raw, origin: string, read: Read, shared: Shared, seen: string[]): Raw {
+  const { extends: parent, ...own } = raw;
+  if (parent === undefined) return own;
+  if (typeof parent !== 'string') throw new Error(`${origin}: "extends" must be a preset, job or config file name`);
+  const chain = [...seen, origin];
+  return merge(parent.endsWith('.json') ? load(parent, read, shared, chain) : named(parent, read, shared, chain), own);
+}
+
+function checkCycle(origin: string, seen: string[]) {
+  if (seen.includes(origin)) throw new Error(`config "extends" cycle: ${[...seen, origin].join(' -> ')}`);
+}
+
+function named(name: string, read: Read, shared: Shared, seen: string[]): Raw {
+  const origin = `${SHARED_FILE}#${name}`;
+  checkCycle(origin, seen);
+  const entry = shared.presets[name] ?? shared.jobs[name];
+  if (!entry) throw new Error(`${seen.at(-1)} extends "${name}", which is not a preset or job in ${SHARED_FILE}`);
+  return expand(entry, origin, read, shared, seen);
+}
+
+function load(file: string, read: Read, shared: Shared, seen: string[]): Raw {
+  if (file.includes('/') || file.includes('\\')) throw new Error(`"${file}": config files must sit directly in .ponton/`);
+  checkCycle(file, seen);
+  const text = read(file);
+  if (text === null) {
+    if (seen.length) throw new Error(`${seen.at(-1)} extends ${file}, which does not exist`);
+    return {};
+  }
+  return expand(parse(file, text), file, read, shared, seen);
+}
+
+export function resolveConfig(job: string, read: Read): JobConfig {
+  const shared = loadShared(read);
+  const layers = [
+    load('base.config.json', read, shared, []),
+    expand(shared.defaults, `${SHARED_FILE}#defaults`, read, shared, []),
+    shared.jobs[job] ? named(job, read, shared, []) : {},
+    load(`${job}.config.json`, read, shared, []),
+  ];
+  const raw = layers.reduce(merge);
 
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(raw.env as object)) {

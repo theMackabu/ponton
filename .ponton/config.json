@@ -1,0 +1,7 @@
+{
+  "jobs": {
+    "docker": { "label": "Docker end-to-end" },
+    "test": { "label": "Unit and end-to-end tests" },
+    "typecheck": { "label": "Typecheck" }
+  }
+}
