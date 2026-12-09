@@ -8,6 +8,7 @@ const docker = await run('docker info --format "{{.ServerVersion}}"', { label: '
 if (docker.exitCode !== 0) {
   status.update({ state: 'skipped', color: 'gray', label: 'no daemon' })
   annotate({
+    level: 'warning',
     color: 'yellow',
     icon: Icons.Warning,
     label: 'Docker tests skipped',

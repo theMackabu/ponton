@@ -1,4 +1,4 @@
-import { annotate, Gauge, Icons, run } from '../sdk/index.ts'
+import { annotate, fail, Gauge, Icons, run } from '../sdk/index.ts'
 import { exec, plain } from './pm.ts'
 
 export interface TypeError {
@@ -27,7 +27,7 @@ export async function typescript(options: TypescriptOptions = {}): Promise<TypeE
 
   const errors = parseTsc(output)
   for (const { filename, line, code, message } of errors) {
-    annotate({ color: 'red', icon: Icons.Code, label: code, description: message, filename, line })
+    annotate({ level: 'error', color: 'red', icon: Icons.Code, label: code, description: message, filename, line })
   }
   if (options.gauge !== false) {
     new Gauge(options.gauge ?? 'Type errors', { type: 'number', icon: Icons.Code }).update({
@@ -35,6 +35,6 @@ export async function typescript(options: TypescriptOptions = {}): Promise<TypeE
       color: errors.length ? 'red' : 'green',
     })
   }
-  if (exitCode !== 0) throw new Error(`${errors.length || 'Some'} type errors`)
+  if (exitCode !== 0) fail(`${errors.length || 'Some'} type errors`)
   return errors
 }

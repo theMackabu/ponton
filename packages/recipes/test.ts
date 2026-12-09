@@ -1,5 +1,5 @@
 import { formatValue } from '../sdk/format.ts'
-import { Gauge, Icons, run } from '../sdk/index.ts'
+import { fail, Gauge, Icons, run } from '../sdk/index.ts'
 import { plain } from './pm.ts'
 
 export interface TestCounts {
@@ -63,6 +63,6 @@ export async function nodeTest(options: NodeTestOptions = {}): Promise<TestCount
       color: coverage.lines >= 0.8 ? 'green' : coverage.lines >= 0.5 ? 'yellow' : 'red',
     })
   }
-  if (exitCode !== 0) throw new Error(`${counts.failed || 'Some'} of ${ran} tests failed`)
+  if (exitCode !== 0) fail(`${counts.failed || 'Some'} of ${ran} tests failed`)
   return counts
 }

@@ -23,10 +23,12 @@ registerHooks({
   },
 })
 
+const internalUrl = new URL('../sdk/internal.ts', import.meta.url).href
 const sdk: typeof import('../sdk/index.ts') = await import(sdkUrl)
+const internal: typeof import('../sdk/internal.ts') = await import(internalUrl)
 
 process.on('SIGTERM', () => {
-  sdk.__killChildren()
+  internal.killChildren()
   process.exit(143)
 })
 
@@ -34,16 +36,15 @@ let finishing = false
 async function finish(code: number): Promise<never> {
   if (finishing) return new Promise<never>(() => {})
   finishing = true
-  sdk.__killChildren()
-  await sdk.__flush()
+  internal.killChildren()
+  await internal.flush()
   process.exit(code)
 }
 
 function failure(err: unknown): number {
-  if (err instanceof sdk.__StopSignal) return err.code
-  console.error(
-    `\n${err instanceof sdk.RunError ? err.message : err instanceof Error ? (err.stack ?? err.message) : err}`,
-  )
+  if (err instanceof internal.StopSignal) return err.code
+  const expected = err instanceof sdk.RunError || err instanceof sdk.Failure
+  console.error(`\n${expected ? err.message : err instanceof Error ? (err.stack ?? err.message) : err}`)
   return 1
 }
 
@@ -54,18 +55,8 @@ let exitCode = 0
 try {
   const mod = await import(pathToFileURL(file).href)
   const exported = mod.default?.default ?? mod.default
-  const script = exported === undefined || (typeof exported === 'object' && !Array.isArray(exported))
-  const tasks = script ? [] : Array.isArray(exported) ? exported : [exported]
-  if (tasks.some((t) => typeof t !== 'function')) {
-    throw new Error(`${file}: a default export must be a function or an array of functions`)
-  }
-  for (const task of tasks) {
-    const result = await task(sdk.context)
-    if (typeof result === 'number' && result !== 0) {
-      console.error(`\nJob returned exit code ${result}`)
-      exitCode = result
-      break
-    }
+  if (typeof exported === 'function' || Array.isArray(exported)) {
+    throw new Error(`${file}: a job is the file's top-level code; move the default export's body to the top level`)
   }
 } catch (err) {
   exitCode = failure(err)

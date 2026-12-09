@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { formatValue } from '../sdk/format.ts'
-import { Gauge, Icons } from '../sdk/index.ts'
+import { fail, Gauge, Icons } from '../sdk/index.ts'
 
 export function sizeOf(path: string): number {
   const stat = statSync(path)
@@ -27,7 +27,7 @@ export async function bundleSize(options: BundleSizeOptions): Promise<number> {
   })
   console.log(`${paths.join(', ')}: ${formatValue('bytes', bytes)}`)
   if (over) {
-    throw new Error(`bundle is ${formatValue('bytes', bytes)}, over the ${formatValue('bytes', options.limit!)} limit`)
+    fail(`bundle is ${formatValue('bytes', bytes)}, over the ${formatValue('bytes', options.limit!)} limit`)
   }
   return bytes
 }

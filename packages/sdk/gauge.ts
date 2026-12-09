@@ -1,6 +1,6 @@
-import { api, background, mode } from './client.ts'
-import { describeGauge, type GaugeDisplay, type GaugeState, type GaugeType } from './format.ts'
-import { githubGauge } from './github.ts'
+import { backend } from './backend.ts'
+import { context } from './context.ts'
+import type { GaugeDisplay, GaugeState, GaugeType } from './format.ts'
 import { store } from './store.ts'
 import type { Color, Icon } from './style.ts'
 
@@ -30,24 +30,18 @@ export class Gauge {
 
   update(props: GaugeProps = {}): Promise<void> {
     this.props = { ...this.props, ...props }
-    if (mode === 'github') {
-      githubGauge(this.name, { ...this.props })
-      return Promise.resolve()
-    }
-    if (mode === 'console') {
-      const { label } = this.props
-      console.log(`[gauge] ${this.name}: ${describeGauge(this.props)}${label ? ` ${label}` : ''}`)
-      return Promise.resolve()
-    }
-    const snapshot = { ...this.props }
-    return background('gauge update', () => api('PUT', `/job/gauges/${encodeURIComponent(this.name)}`, snapshot))
+    return backend.gauge(this.name, { ...this.props })
   }
 
   async track(props: GaugeProps = {}): Promise<void> {
-    const key = `gauge:${this.name}`
-    const previous = await store.get<number>(key)
+    const key = (branch: string) => `gauge:${this.name}@${branch}`
+    const branch = context.branch?.name ?? 'local'
+    const previous =
+      (await store.get<number>(key(branch))) ??
+      (context.defaultBranch ? await store.get<number>(key(context.defaultBranch)) : null)
+
     const value = props.value ?? this.props.value
-    if (typeof value === 'number') await store.set(key, value)
+    if (typeof value === 'number') await store.set(key(branch), value)
     await this.update({ ...props, previous: typeof previous === 'number' ? previous : undefined })
   }
 }

@@ -1,7 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { constants } from 'node:os'
-import { api, background, mode } from './client.ts'
-import { command as workflowCommand } from './github.ts'
+import { backend } from './backend.ts'
 
 export interface RunOptions {
   cwd?: string
@@ -48,9 +47,7 @@ export function killChildren(): void {
 
 export function run(command: string, options: RunOptions = {}): Promise<RunResult> {
   const { cwd, env, clearEnv = false, expectedCode = 0, allowAnyCode = false, pipe = true, label, timeout } = options
-  if (mode === 'github') workflowCommand('group', {}, label ?? command)
-  else if (label) console.log(`\n▸ ${label}`)
-  console.log(`${label || mode === 'github' ? '' : '\n'}$ ${command}`)
+  backend.beginStep(command, label)
   const startedAt = new Date()
 
   return new Promise<RunResult>((resolve, reject) => {
@@ -92,7 +89,6 @@ export function run(command: string, options: RunOptions = {}): Promise<RunResul
     child.on('close', (code, signal) => {
       clearTimeout(timer)
       children.delete(child)
-      if (mode === 'github') workflowCommand('endgroup')
       const exitCode = code ?? 128 + (signal ? constants.signals[signal] : 0)
       const result: RunResult = {
         exitCode,
@@ -101,16 +97,13 @@ export function run(command: string, options: RunOptions = {}): Promise<RunResul
         output,
         durationMs: Date.now() - startedAt.getTime(),
       }
-      if (mode === 'server') {
-        const step = {
-          label: label ?? null,
-          command,
-          exitCode,
-          durationMs: result.durationMs,
-          startedAt: startedAt.toISOString(),
-        }
-        background('step report', () => api('POST', '/job/steps', step))
-      }
+      backend.endStep({
+        label: label ?? null,
+        command,
+        exitCode,
+        durationMs: result.durationMs,
+        startedAt: startedAt.toISOString(),
+      })
       if (timedOut) reject(new RunError(`Command timed out after ${timeout}ms: ${command}`, result))
       else if (!allowAnyCode && exitCode !== expectedCode)
         reject(new RunError(`Command exited with code ${exitCode} (expected ${expectedCode}): ${command}`, result))

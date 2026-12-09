@@ -1,4 +1,4 @@
-import { annotate, Gauge, Icons, run } from '../sdk/index.ts'
+import { annotate, fail, Gauge, Icons, run } from '../sdk/index.ts'
 import { exec, plain } from './pm.ts'
 
 export function parsePrettier(output: string): string[] {
@@ -27,6 +27,7 @@ async function check(
   const files = parse(output)
   for (const filename of files) {
     annotate({
+      level: 'error',
       color: 'red',
       icon: Icons.Brush,
       label: 'Not formatted',
@@ -42,7 +43,7 @@ async function check(
       color: exitCode === 0 ? 'green' : 'red',
     })
   }
-  if (exitCode !== 0) throw new Error(`${files.length || 'Some'} files are not formatted`)
+  if (exitCode !== 0) fail(`${files.length || 'Some'} files are not formatted`)
   return files
 }
 

@@ -77,9 +77,3 @@ export function glyph(icon?: string | null): string {
 export function dot(color?: string | null): string {
   return (color && DOTS[color]) || ''
 }
-
-export function severity(color?: string | null): 'error' | 'warning' | 'notice' {
-  if (color === 'red') return 'error'
-  if (color === 'orange' || color === 'yellow') return 'warning'
-  return 'notice'
-}

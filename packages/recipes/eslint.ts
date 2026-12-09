@@ -1,5 +1,5 @@
 import { relative } from 'node:path'
-import { annotate, Gauge, Icons, run } from '../sdk/index.ts'
+import { annotate, fail, Gauge, Icons, run } from '../sdk/index.ts'
 import { exec } from './pm.ts'
 
 export interface LintProblem {
@@ -48,6 +48,7 @@ export async function eslint(options: EslintOptions = {}): Promise<LintProblem[]
   for (const p of problems) {
     console.log(`${p.filename}:${p.line}  ${p.severity}  ${p.message}  ${p.rule}`)
     annotate({
+      level: p.severity,
       color: p.severity === 'error' ? 'red' : 'yellow',
       icon: Icons.Bug,
       label: p.rule,
@@ -64,6 +65,6 @@ export async function eslint(options: EslintOptions = {}): Promise<LintProblem[]
       color: errors ? 'red' : problems.length ? 'yellow' : 'green',
     })
   }
-  if (exitCode !== 0) throw new Error(`${errors || 'Some'} lint errors`)
+  if (exitCode !== 0) fail(`${errors || 'Some'} lint errors`)
   return problems
 }

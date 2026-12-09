@@ -1,8 +1,10 @@
-import { api, background, mode } from './client.ts'
-import { githubAnnotate } from './github.ts'
+import { backend } from './backend.ts'
+import type { Level } from './levels.ts'
 import type { Color, Icon } from './style.ts'
 
+export { Levels, type Level } from './levels.ts'
 export interface Annotation {
+  level?: Level
   label?: string
   description?: string
   href?: string
@@ -14,13 +16,5 @@ export interface Annotation {
 }
 
 export function annotate(annotation: Annotation): Promise<void> {
-  if (mode === 'server') return background('annotate', () => api('POST', '/job/annotations', annotation))
-  if (mode === 'github') {
-    githubAnnotate(annotation)
-    return Promise.resolve()
-  }
-  const where = annotation.filename ? ` ${annotation.filename}${annotation.line ? `:${annotation.line}` : ''}` : ''
-  const parts = [annotation.label, annotation.description, annotation.href].filter(Boolean).join(' — ')
-  console.log(`[annotation]${where} ${parts}`)
-  return Promise.resolve()
+  return backend.annotate(annotation)
 }

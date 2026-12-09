@@ -19,6 +19,7 @@ new Gauge('Vulnerabilities', { type: 'number', icon: Icons.Shield }).update({
 })
 if (critical) {
   annotate({
+    level: 'error',
     color: 'red',
     icon: Icons.Shield,
     label: `${critical} critical vulnerabilities`,
