@@ -27,16 +27,17 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: ${{ inputs.node-version }}
+        package-manager-cache: false
     - id: list
       shell: bash
       run: |
         echo "jobs=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
         echo "matrix=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --matrix)" >> "$GITHUB_OUTPUT"
     - if: inputs.list-only != 'true' && inputs.store == 'true'
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/ponton-store.json
         key: ponton-store-${{ inputs.job || 'all' }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -50,7 +51,7 @@ runs:
         [ -f "$PONTON_LOCAL_STORE" ] || echo '{}' > "$PONTON_LOCAL_STORE"
         node "$GITHUB_ACTION_PATH/src/cli.ts" run $PONTON_JOB
     - if: always() && inputs.list-only != 'true' && inputs.store == 'true'
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ${{ runner.temp }}/ponton-store.json
         key: ponton-store-${{ inputs.job || 'all' }}-${{ github.run_id }}-${{ github.run_attempt }}

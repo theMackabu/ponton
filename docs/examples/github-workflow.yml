@@ -8,7 +8,7 @@ jobs:
     outputs:
       matrix: ${{ steps.ponton.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: ponton
         uses: OWNER/ponton@main
         with:
@@ -24,7 +24,7 @@ jobs:
         include: ${{ fromJSON(needs.discover.outputs.matrix) }}
     name: ${{ matrix.label }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: OWNER/ponton@main
         with:
           job: ${{ matrix.job }}

@@ -4,7 +4,7 @@ The repository root is a composite GitHub Action that runs `.ponton/` jobs direc
 
 ```yaml
 steps:
-  - uses: actions/checkout@v4
+  - uses: actions/checkout@v7
   - uses: OWNER/ponton@main
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

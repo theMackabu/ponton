@@ -13,7 +13,7 @@ jobs:
     outputs:
       matrix: ${{ steps.ponton.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: ponton
         uses: ./
         with:
@@ -29,9 +29,9 @@ jobs:
         include: ${{ fromJSON(needs.discover.outputs.matrix) }}
     name: ${{ matrix.label }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - if: matrix.job == 'typecheck'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.ant
           key: ant-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ant.lock') }}
