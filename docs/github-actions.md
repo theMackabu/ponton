@@ -1,0 +1,34 @@
+# GitHub Actions
+
+The repository root is a composite GitHub Action that runs `.ponton/` jobs directly on a GitHub runner without a Ponton server.
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+  - uses: OWNER/ponton@main
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+```
+
+By default, every job file runs sequentially on one runner. See [examples/github-workflow.yml](../examples/github-workflow.yml) to fan jobs out in parallel across separate runners using the `jobs` output as a matrix.
+
+## Inputs and outputs
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `job` | `""` | Name of one job to run (filename without extension). Empty runs all jobs. |
+| `list-only` | `false` | Populate only the `jobs` output without running any jobs. |
+| `store` | `true` | Persist `store` between workflow runs with `actions/cache`. |
+| `node-version` | `24` | Node.js version to install via `actions/setup-node` (must be 24+). |
+
+The action sets a single output, `jobs`, containing a JSON array of discovered job names for matrix jobs.
+
+## SDK and config behavior
+
+- `run()` wraps each command's output in a `::group::` / `::endgroup::` collapsible block.
+- `annotate()` with `filename` emits an inline diff annotation (`red`/`error`/`danger` = error, `yellow`/`orange`/`amber`/`warn` = warning, otherwise notice). Links and attachments emit notices and are appended to the job summary.
+- `Gauge` updates render as a progress-bar table in `$GITHUB_STEP_SUMMARY`.
+- `store` is backed by a JSON file restored and saved with `actions/cache`, scoped per job in a matrix with branch and default-branch fallback.
+- Secrets come from step `env`. Job config `env` and `label` apply; `size`, `image`, `dockerfile`, and `timeout` are ignored because GitHub controls the runner.
+
+[SDK reference](sdk.md) · [Action definition](../action.yml) · [Matrix workflow](../examples/github-workflow.yml) · [Self-test workflow](../.github/workflows/ponton.yml) · [GitHub adapter](../src/job/sdk/github.ts)
