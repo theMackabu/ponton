@@ -1,6 +1,6 @@
 {
   "name": "ponton",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CI jobs as TypeScript files. Self-hosted, push-triggered, zero dependencies.",
   "type": "module",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "docker"
   ],
   "bin": {
-    "ponton": "./dist/ponton/cli.js"
+    "ponton": "dist/ponton/cli.js"
   },
   "exports": {
     ".": {
