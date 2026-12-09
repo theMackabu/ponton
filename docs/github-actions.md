@@ -26,9 +26,9 @@ The action sets one output, `matrix`: a JSON array of `{ job, label }` objects f
 ## SDK and config behavior
 
 - `run()` wraps each command's output in a `::group::` / `::endgroup::` collapsible block.
-- `annotate()` with `filename` emits an inline diff annotation (`red`/`error`/`danger` = error, `yellow`/`orange`/`amber`/`warn` = warning, otherwise notice). Links and attachments emit notices and are appended to the job summary.
+- `annotate()` with `filename` emits an inline diff annotation, shown as a notice, warning, or error according to its `level`. Links and attachments emit notices and are appended to the job summary.
 - `Gauge` updates render in `$GITHUB_STEP_SUMMARY` as a table: icon, name, color, a bar when the gauge has a ratio (percent gauges, and any gauge with a `max`), value, and change from the previous value, with a Details column when a gauge has a `label` or `description`. A gauge with `display: 'inline'` is drawn on its own line under the table instead.
 - `store` is backed by a JSON file restored and saved with `actions/cache`, scoped per job in a matrix with branch and default-branch fallback.
 - Secrets come from step `env`. Job config `env` and `label` apply; `size`, `image`, `dockerfile`, and `timeout` are ignored because GitHub controls the runner.
 
-[SDK reference](sdk.md) · [Action definition](../action.yml) · [Matrix workflow](examples/github-workflow.yml) · [Self-test workflow](../.github/workflows/ponton.yml) · [GitHub adapter](../packages/sdk/github.ts)
+[SDK reference](sdk.md) · [Action definition](../action.yml) · [Matrix workflow](examples/github-workflow.yml) · [Self-test workflow](../.github/workflows/ponton.yml) · [GitHub adapter](../packages/sdk/backends/github.ts)

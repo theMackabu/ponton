@@ -37,4 +37,4 @@ All JSON endpoints accept and return `application/json` (5 MB max request body).
 
 If the repo has a `webhookSecret`, requests are authenticated via HMAC-SHA256 against `x-hub-signature-256` or `x-gitea-signature`. Otherwise, webhook calls fall back to admin `Bearer` auth when `PONTON_TOKEN` is set.
 
-[Server and CLI](server.md) · [HTTP router](../packages/server/http.ts)
+[Server and CLI](server.md) · [HTTP router](../packages/server/http/app.ts)
