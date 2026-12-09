@@ -37,16 +37,24 @@ export function writeSummary() {
   if (!file || (!notes.length && !gauges.size)) return
   let out = `### ${process.env.PONTON_JOB_LABEL ?? process.env.PONTON_JOB_NAME ?? 'ponton'}\n\n`
   if (gauges.size) {
-    out += '| Gauge | Value | |\n|---|---|---|\n'
-    for (const [name, g] of gauges) {
+    const rows = [...gauges].map(([name, g]) => {
       const { value, delta, ratio } = formatGauge(g)
       const filled = ratio === null ? 0 : Math.round(ratio * 10)
-      const bar = ratio === null ? '' : `\`${'█'.repeat(filled)}${'░'.repeat(10 - filled)}\` `
+      const bar = ratio === null ? '' : `\`${'█'.repeat(filled)}${'░'.repeat(10 - filled)}\``
       const title = g.href ? `[${inline(name)}](${g.href})` : inline(name)
-      const mark = [glyph(g.icon), dot(g.color)].filter(Boolean).join(' ')
-      const notes = [g.label, g.description].filter(Boolean).map((s) => inline(s!))
-      out += `| ${[mark, title].filter(Boolean).join(' ')} | ${bar}${value}${delta ? ` (${delta})` : ''} | ${notes.join(' — ')} |\n`
-    }
+      const color = g.type === 'status' ? '' : dot(g.color)
+      return {
+        gauge: [glyph(g.icon), title].filter(Boolean).join(' '),
+        value: [color, bar, value, delta && `(${delta})`].filter(Boolean).join(' '),
+        details: [g.label, g.description]
+          .filter(Boolean)
+          .map((s) => inline(s!))
+          .join(' — '),
+      }
+    })
+    const details = rows.some((row) => row.details)
+    out += details ? '| Gauge | Value | Details |\n|---|---|---|\n' : '| Gauge | Value |\n|---|---|\n'
+    for (const row of rows) out += `| ${row.gauge} | ${row.value} |${details ? ` ${row.details} |` : ''}\n`
     out += '\n'
   }
   if (notes.length) out += `${notes.join('\n')}\n\n`
