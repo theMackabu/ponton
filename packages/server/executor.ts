@@ -28,7 +28,7 @@ export interface Executor {
   kind: 'docker' | 'host'
   apiHost: string
   prepare?(spec: JobSpec): Promise<string>
-  removeImage?(tag: string): Promise<void>
+  removeImage?(tag: string): Promise<boolean>
   removeFiles?(dir: string, image: string): Promise<void>
   start(spec: JobSpec): JobProcess
 }
@@ -67,7 +67,12 @@ export async function dockerExecutor(): Promise<Executor> {
     apiHost: 'host.docker.internal',
     prepare: prepareImage,
     async removeImage(tag) {
-      await exec('docker', ['rmi', tag]).catch(() => {})
+      try {
+        await exec('docker', ['rmi', tag])
+        return true
+      } catch (err) {
+        return /no such image/i.test((err as { stderr?: string }).stderr ?? '')
+      }
     },
     async removeFiles(dir, image) {
       await exec('docker', [

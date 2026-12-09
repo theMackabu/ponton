@@ -368,3 +368,15 @@ test('pruning removes runs older than the retention period and keeps recent ones
     0,
   )
 })
+
+test('an unused image is forgotten only once Docker confirms it is gone', async () => {
+  const db = new DatabaseSync(join(root, 'data', 'ponton.db'))
+  db.prepare(
+    "INSERT INTO images (tag, lastUsedAt) VALUES ('ponton-job:0000000000000000', '2020-01-01T00:00:00.000Z')",
+  ).run()
+  db.close()
+  await server.prune(7)
+
+  const left = query<{ n: number }>("SELECT COUNT(*) AS n FROM images WHERE tag = 'ponton-job:0000000000000000'")[0].n
+  assert.equal(left, executor === 'docker' ? 0 : 1)
+})

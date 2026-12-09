@@ -340,8 +340,8 @@ export class Scheduler {
 
     const stale = this.db.all<{ tag: string }>('SELECT tag FROM images WHERE lastUsedAt < ?', cutoff)
     for (const { tag } of stale) {
-      await this.executor.removeImage?.(tag)
-      this.db.run('DELETE FROM images WHERE tag = ?', tag)
+      const gone = await this.executor.removeImage?.(tag)
+      if (gone) this.db.run('DELETE FROM images WHERE tag = ?', tag)
     }
   }
 
