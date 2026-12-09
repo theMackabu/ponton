@@ -28,6 +28,8 @@ export interface Executor {
   kind: 'docker' | 'host'
   apiHost: string
   prepare?(spec: JobSpec): Promise<string>
+  removeImage?(tag: string): Promise<void>
+  removeFiles?(dir: string, image: string): Promise<void>
   start(spec: JobSpec): JobProcess
 }
 
@@ -64,6 +66,24 @@ export async function dockerExecutor(): Promise<Executor> {
     kind: 'docker',
     apiHost: 'host.docker.internal',
     prepare: prepareImage,
+    async removeImage(tag) {
+      await exec('docker', ['rmi', tag]).catch(() => {})
+    },
+    async removeFiles(dir, image) {
+      await exec('docker', [
+        'run',
+        '--rm',
+        '--user',
+        'root',
+        '--entrypoint',
+        '/bin/sh',
+        '-v',
+        `${dir}:/work`,
+        image,
+        '-c',
+        'find /work -mindepth 1 -delete',
+      ]).catch(() => {})
+    },
     start(spec) {
       const name = `ponton-job-${spec.id}`
       const child = spawn(

@@ -7,6 +7,7 @@ import type { Db, JobRow, RepoRow, RunRow, Status } from './db.ts'
 import type { Executor, JobProcess, JobSpec } from './executor.ts'
 import * as git from './git.ts'
 import { HttpError, now } from './util.ts'
+import { hashToken, type Vault } from './vault.ts'
 
 export const JOBS_DIR = '.ponton'
 
@@ -34,6 +35,7 @@ export class Scheduler {
   readonly events = new EventEmitter().setMaxListeners(0)
 
   private db: Db
+  private vault: Vault
   private executor: Executor
   private opts: SchedulerOptions
   private queue: number[] = []
@@ -44,8 +46,9 @@ export class Scheduler {
   private seq = new Map<number, number>()
   private repoLocks = new Map<string, Promise<unknown>>()
 
-  constructor(db: Db, executor: Executor, opts: SchedulerOptions) {
+  constructor(db: Db, executor: Executor, vault: Vault, opts: SchedulerOptions) {
     this.db = db
+    this.vault = vault
     this.executor = executor
     this.opts = opts
   }
@@ -130,7 +133,7 @@ export class Scheduler {
           config ? 'queued' : 'failed',
           error,
           JSON.stringify(config ?? {}),
-          randomBytes(24).toString('hex'),
+          hashToken(randomBytes(24).toString('hex')),
           config ? null : now(),
         )
         if (config) this.queue.push(jobId)
@@ -201,10 +204,11 @@ export class Scheduler {
       run.id,
     )
 
-    const secrets = this.db.all<{ key: string; value: string }>(
-      'SELECT key, value FROM secrets WHERE repo = ?',
-      run.repo,
-    )
+    const token = randomBytes(24).toString('hex')
+    this.db.run('UPDATE jobs SET token = ? WHERE id = ?', hashToken(token), id)
+    const secrets = this.db
+      .all<{ key: string; value: string }>('SELECT key, value FROM secrets WHERE repo = ?', run.repo)
+      .map((secret) => ({ key: secret.key, value: this.vault.decrypt(secret.value) }))
     const mask = masker(secrets.map((s) => s.value))
     const log = (stream: LogLine['stream'], text: string) => this.log(id, stream, mask(text))
 
@@ -227,6 +231,7 @@ export class Scheduler {
         repo: run.repo,
         run: { id: run.id },
         branch: { name: run.branch, sha: run.sha },
+        defaultBranch: await git.defaultBranch(this.mirrorPath(run.repo)),
       }
       const env: Record<string, string> = {
         ...config.env,
@@ -239,7 +244,7 @@ export class Scheduler {
         PONTON_JOB_ID: String(id),
         PONTON_JOB_NAME: job.name,
         PONTON_API_URL: this.opts.jobApiUrl(),
-        PONTON_JOB_TOKEN: job.token,
+        PONTON_JOB_TOKEN: token,
         PONTON_CONTEXT: JSON.stringify(context),
       }
       await writeFile(envFile, JSON.stringify(env), { mode: 0o600 })
@@ -260,6 +265,11 @@ export class Scheduler {
         if (this.executor.prepare) {
           log('system', `Preparing image from ${spec.dockerfile ?? spec.image}`)
           spec.image = await this.executor.prepare(spec)
+          this.db.run(
+            'INSERT INTO images (tag, lastUsedAt) VALUES (?, ?) ON CONFLICT (tag) DO UPDATE SET lastUsedAt = excluded.lastUsedAt',
+            spec.image,
+            now(),
+          )
         }
       }
 
@@ -290,6 +300,7 @@ export class Scheduler {
     const status: Status = this.canceled.delete(id) ? 'canceled' : exitCode === 0 && !error ? 'passed' : 'failed'
     if (status === 'canceled') error = null
     log('system', `Job ${status}${error ? `: ${error}` : exitCode ? ` (exit code ${exitCode})` : ''}`)
+    await this.removeDir(workDir, spec?.image)
     this.db.run(
       'UPDATE jobs SET status = ?, exitCode = ?, error = ?, finishedAt = ? WHERE id = ?',
       status,
@@ -301,7 +312,39 @@ export class Scheduler {
     this.seq.delete(id)
     this.events.emit(`end:${id}`)
     this.finalizeRun(run.id)
-    await rm(workDir, { recursive: true, force: true }).catch(() => {})
+  }
+
+  private async removeDir(dir: string, image = this.opts.defaultImage) {
+    const remove = () => rm(dir, { recursive: true, force: true })
+    try {
+      await remove()
+    } catch {
+      await this.executor.removeFiles?.(dir, image)
+      await remove().catch((err) => console.error(`could not remove ${dir}: ${(err as Error).message}`))
+    }
+  }
+
+  async prune(days: number) {
+    if (!(days > 0)) return
+    const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
+    const old = `SELECT id FROM runs WHERE finishedAt IS NOT NULL AND finishedAt < ?`
+    const jobs = `SELECT id FROM jobs WHERE runId IN (${old})`
+    this.db.run(`DELETE FROM logs WHERE jobId IN (${jobs})`, cutoff)
+    this.db.run(`DELETE FROM steps WHERE jobId IN (${jobs})`, cutoff)
+    this.db.run(`DELETE FROM annotations WHERE runId IN (${old})`, cutoff)
+    this.db.run(`DELETE FROM gauges WHERE runId IN (${old})`, cutoff)
+    this.db.run(`DELETE FROM jobs WHERE runId IN (${old})`, cutoff)
+    this.db.run('DELETE FROM runs WHERE finishedAt IS NOT NULL AND finishedAt < ?', cutoff)
+
+    const stale = this.db.all<{ tag: string }>('SELECT tag FROM images WHERE lastUsedAt < ?', cutoff)
+    for (const { tag } of stale) {
+      await this.executor.removeImage?.(tag)
+      this.db.run('DELETE FROM images WHERE tag = ?', tag)
+    }
+  }
+
+  clearWorkDir() {
+    return this.removeDir(join(this.opts.dataDir, 'work'))
   }
 
   private finalizeRun(runId: number) {

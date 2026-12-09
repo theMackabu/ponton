@@ -66,6 +66,14 @@ export async function readFile(mirror: string, sha: string, path: string): Promi
   }
 }
 
+export async function defaultBranch(mirror: string): Promise<string> {
+  try {
+    return (await git('--git-dir', mirror, 'symbolic-ref', '--short', 'HEAD')).trim()
+  } catch {
+    return 'main'
+  }
+}
+
 export async function subject(mirror: string, sha: string): Promise<string> {
   return (await git('--git-dir', mirror, 'log', '-1', '--format=%s', sha)).trim()
 }

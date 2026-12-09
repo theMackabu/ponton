@@ -103,46 +103,26 @@ function loadShared(read: Read): Shared {
   }
 }
 
-function expand(raw: Raw, origin: string, read: Read, shared: Shared, seen: string[]): Raw {
+function expand(raw: Raw, origin: string, shared: Shared, seen: string[]): Raw {
   const { extends: parent, ...own } = raw
   if (parent === undefined) return own
-  if (typeof parent !== 'string') throw new Error(`${origin}: "extends" must be a preset, job or config file name`)
+  if (typeof parent !== 'string') throw new Error(`${origin}: "extends" must name a preset or job in ${SHARED_FILE}`)
   const chain = [...seen, origin]
-  return merge(parent.endsWith('.json') ? load(parent, read, shared, chain) : named(parent, read, shared, chain), own)
-}
-
-function checkCycle(origin: string, seen: string[]) {
-  if (seen.includes(origin)) throw new Error(`config "extends" cycle: ${[...seen, origin].join(' -> ')}`)
-}
-
-function named(name: string, read: Read, shared: Shared, seen: string[]): Raw {
-  const origin = `${SHARED_FILE}#${name}`
-  checkCycle(origin, seen)
-  const entry = shared.presets[name] ?? shared.jobs[name]
-  if (!entry) throw new Error(`${seen.at(-1)} extends "${name}", which is not a preset or job in ${SHARED_FILE}`)
-  return expand(entry, origin, read, shared, seen)
-}
-
-function load(file: string, read: Read, shared: Shared, seen: string[]): Raw {
-  if (file.includes('/') || file.includes('\\'))
-    throw new Error(`"${file}": config files must sit directly in .ponton/`)
-  checkCycle(file, seen)
-  const text = read(file)
-  if (text === null) {
-    if (seen.length) throw new Error(`${seen.at(-1)} extends ${file}, which does not exist`)
-    return {}
-  }
-  return expand(parse(file, text), file, read, shared, seen)
+  if (chain.includes(parent)) throw new Error(`config "extends" cycle: ${[...chain, parent].join(' -> ')}`)
+  const entry = shared.presets[parent] ?? shared.jobs[parent]
+  if (!entry) throw new Error(`${origin} extends "${parent}", which is not a preset or job in ${SHARED_FILE}`)
+  return merge(expand(entry, parent, shared, chain), own)
 }
 
 export function resolveConfig(job: string, read: Read): JobConfig {
   const shared = loadShared(read)
-  const layers = [
-    load('base.config.json', read, shared, []),
-    expand(shared.defaults, `${SHARED_FILE}#defaults`, read, shared, []),
-    shared.jobs[job] ? named(job, read, shared, []) : {},
-    load(`${job}.config.json`, read, shared, []),
-  ]
+  const file = `${job}.config.json`
+  const text = read(file)
+  if (text !== null && shared.jobs[job]) {
+    throw new Error(`"${job}" is configured in both ${SHARED_FILE} and ${file}; use one`)
+  }
+  const own = text === null ? (shared.jobs[job] ?? {}) : parse(file, text)
+  const layers = [expand(shared.defaults, 'defaults', shared, []), expand(own, job, shared, [])]
   const raw = layers.reduce(merge)
 
   const env: Record<string, string> = {}

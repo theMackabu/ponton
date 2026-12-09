@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync, type StatementSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
+import type { GaugeDisplay, GaugeState, GaugeType } from '../sdk/format.ts'
+import type { Level } from '../sdk/levels.ts'
 
 const MIGRATIONS = fileURLToPath(new URL('./migrations', import.meta.url))
 
@@ -40,6 +42,50 @@ export interface JobRow {
   token: string
   startedAt: string | null
   finishedAt: string | null
+}
+
+export interface StepRow {
+  label: string | null
+  command: string
+  exitCode: number
+  durationMs: number
+  startedAt: string
+}
+
+export interface GaugeRow {
+  runId: number
+  name: string
+  jobId: number
+  type: GaugeType
+  value: number | null
+  unit: string | null
+  max: number | null
+  previous: number | null
+  state: GaugeState | null
+  display: GaugeDisplay
+  label: string | null
+  description: string | null
+  href: string | null
+  color: string | null
+  icon: string | null
+  updatedAt: string
+}
+
+export interface AnnotationRow {
+  id: number
+  runId: number
+  jobId: number
+  kind: 'code' | 'link' | 'attachment'
+  level: Level
+  label: string | null
+  description: string | null
+  href: string | null
+  filename: string | null
+  line: number | null
+  endLine: number | null
+  color: string | null
+  icon: string | null
+  createdAt: string
 }
 
 type Param = string | number | null
