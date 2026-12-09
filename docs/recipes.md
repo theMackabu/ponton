@@ -33,7 +33,7 @@ await bundleSize({ path: 'dist', limit: 500_000 })
 | `exec(command)`    | Returns the command line that runs a dependency's binary, such as `npx --no-install tsc` or `pnpm exec tsc`. |
 | `packageManager()` | Returns `{ name, install, exec, setup? }` for the detected package manager.                                  |
 
-The package manager is chosen by lockfile: `ant.lock` (ant, installed first if missing), `pnpm-lock.yaml`, `yarn.lock`, `bun.lock` / `bun.lockb`, otherwise npm (`npm ci` with a `package-lock.json`, else `npm install`).
+The package manager is chosen by lockfile: `ant.lock` (ant, installed first if missing), `pnpm-lock.yaml`, `yarn.lock` (Yarn 1 or newer, told apart by the lockfile), `bun.lock` / `bun.lockb`, otherwise npm (`npm ci` with a `package-lock.json`, else `npm install`).
 
 ## Checks
 

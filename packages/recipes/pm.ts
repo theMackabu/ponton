@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { run } from '../sdk/index.ts'
 
@@ -24,7 +24,12 @@ export function packageManager(cwd = process.cwd()): PackageManager {
     return { name: 'pnpm', install: 'pnpm install --frozen-lockfile', exec: (command) => `pnpm exec ${command}` }
   }
   if (has('yarn.lock')) {
-    return { name: 'yarn', install: 'yarn install --immutable', exec: (command) => `yarn ${command}` }
+    const classic = readFileSync(join(cwd, 'yarn.lock'), 'utf8').includes('# yarn lockfile v1')
+    return {
+      name: 'yarn',
+      install: classic ? 'yarn install --frozen-lockfile' : 'yarn install --immutable',
+      exec: (command) => `yarn run ${command}`,
+    }
   }
   if (has('bun.lock') || has('bun.lockb')) {
     return { name: 'bun', install: 'bun install --frozen-lockfile', exec: (command) => `bunx ${command}` }
