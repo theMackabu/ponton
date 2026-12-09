@@ -330,14 +330,21 @@ export class Scheduler {
   async prune(days: number) {
     if (!(days > 0)) return
     const cutoff = new Date(Date.now() - days * 86_400_000).toISOString()
-    const old = `SELECT id FROM runs WHERE finishedAt IS NOT NULL AND finishedAt < ?`
-    const jobs = `SELECT id FROM jobs WHERE runId IN (${old})`
-    this.db.run(`DELETE FROM logs WHERE jobId IN (${jobs})`, cutoff)
-    this.db.run(`DELETE FROM steps WHERE jobId IN (${jobs})`, cutoff)
-    this.db.run(`DELETE FROM annotations WHERE runId IN (${old})`, cutoff)
-    this.db.run(`DELETE FROM gauges WHERE runId IN (${old})`, cutoff)
-    this.db.run(`DELETE FROM jobs WHERE runId IN (${old})`, cutoff)
-    this.db.run('DELETE FROM runs WHERE finishedAt IS NOT NULL AND finishedAt < ?', cutoff)
+    const runs = this.db
+      .all<{ id: number }>('SELECT id FROM runs WHERE finishedAt IS NOT NULL AND finishedAt < ?', cutoff)
+      .map((run) => run.id)
+    if (runs.length) {
+      const ids = runs.join(', ')
+      const jobs = `SELECT id FROM jobs WHERE runId IN (${ids})`
+      this.db.transaction(() => {
+        this.db.run(`DELETE FROM logs WHERE jobId IN (${jobs})`)
+        this.db.run(`DELETE FROM steps WHERE jobId IN (${jobs})`)
+        this.db.run(`DELETE FROM annotations WHERE runId IN (${ids})`)
+        this.db.run(`DELETE FROM gauges WHERE runId IN (${ids})`)
+        this.db.run(`DELETE FROM jobs WHERE runId IN (${ids})`)
+        this.db.run(`DELETE FROM runs WHERE id IN (${ids})`)
+      })
+    }
 
     const stale = this.db.all<{ tag: string }>('SELECT tag FROM images WHERE lastUsedAt < ?', cutoff)
     for (const { tag } of stale) {
