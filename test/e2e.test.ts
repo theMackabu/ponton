@@ -307,6 +307,27 @@ test('a commit without .ponton/ jobs is skipped, and unknown branches are a 404'
   assert.equal((await api('POST', '/api/repos/demo/runs', { branch: 'nope' })).status, 404)
 })
 
+test('a secret that cannot be decrypted fails the job instead of leaving it running', async () => {
+  const db = new DatabaseSync(join(root, 'data', 'ponton.db'))
+  db.prepare("INSERT INTO secrets (repo, key, value) VALUES ('demo', 'BROKEN', 'v1:AAAA')").run()
+  db.close()
+
+  try {
+    const run = await waitForRun((await trigger('feature')).id)
+    assert.equal(run.status, 'failed')
+    for (const j of run.jobs) {
+      assert.deepEqual([j.name, j.status], [j.name, 'failed'])
+      assert.match(j.error ?? '', /could not be decrypted/)
+    }
+    const stream = await fetch(`${base}/api/jobs/${run.jobs[0].id}/logs?follow`)
+    assert.match(await stream.text(), /event: end\ndata: \{"status":"failed"/)
+  } finally {
+    const cleanup = new DatabaseSync(join(root, 'data', 'ponton.db'))
+    cleanup.prepare("DELETE FROM secrets WHERE key = 'BROKEN'").run()
+    cleanup.close()
+  }
+})
+
 test('a second server on the same data directory refuses to start and touches nothing', async () => {
   const marker = join(root, 'data', 'work', 'in-use')
   mkdirSync(marker, { recursive: true })

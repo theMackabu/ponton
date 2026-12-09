@@ -34,10 +34,10 @@ export class Vault {
 
   decrypt(value: string): string {
     if (!this.isEncrypted(value)) return value
-    const raw = Buffer.from(value.slice(PREFIX.length), 'base64')
-    const decipher = createDecipheriv('aes-256-gcm', this.key, raw.subarray(0, 12))
-    decipher.setAuthTag(raw.subarray(12, 28))
     try {
+      const raw = Buffer.from(value.slice(PREFIX.length), 'base64')
+      const decipher = createDecipheriv('aes-256-gcm', this.key, raw.subarray(0, 12))
+      decipher.setAuthTag(raw.subarray(12, 28))
       return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8')
     } catch {
       throw new Error('a secret could not be decrypted: the secret key does not match the one it was stored with')

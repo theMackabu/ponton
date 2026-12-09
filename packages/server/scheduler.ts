@@ -206,10 +206,7 @@ export class Scheduler {
 
     const token = randomBytes(24).toString('hex')
     this.db.run('UPDATE jobs SET token = ? WHERE id = ?', hashToken(token), id)
-    const secrets = this.db
-      .all<{ key: string; value: string }>('SELECT key, value FROM secrets WHERE repo = ?', run.repo)
-      .map((secret) => ({ key: secret.key, value: this.vault.decrypt(secret.value) }))
-    const mask = masker(secrets.map((s) => s.value))
+    let mask = (text: string) => text
     const log = (stream: LogLine['stream'], text: string) => this.log(id, stream, mask(text))
 
     const workDir = join(this.opts.dataDir, 'work', `job-${id}`)
@@ -220,6 +217,11 @@ export class Scheduler {
     let error: string | null = null
 
     try {
+      const secrets = this.db
+        .all<{ key: string; value: string }>('SELECT key, value FROM secrets WHERE repo = ?', run.repo)
+        .map((secret) => ({ key: secret.key, value: this.vault.decrypt(secret.value) }))
+      mask = masker(secrets.map((secret) => secret.value))
+
       await rm(workDir, { recursive: true, force: true })
       await mkdir(workDir, { recursive: true })
       log('system', `Checking out ${run.repo} ${run.branch} @ ${run.sha.slice(0, 10)}`)
