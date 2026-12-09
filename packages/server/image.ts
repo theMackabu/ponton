@@ -84,10 +84,10 @@ async function wrap(base: string, tag: string, onLine: Log): Promise<void> {
   )
 }
 
-export async function prepareImage(spec: ImageSpec): Promise<string> {
+export async function prepareImage(spec: ImageSpec, instance: string): Promise<string> {
   let base = spec.image
   if (spec.dockerfile) {
-    base = `ponton-base:job-${spec.id}`
+    base = `ponton-base:${instance}-job-${spec.id}`
     await docker(
       [
         'build',

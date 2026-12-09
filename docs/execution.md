@@ -8,7 +8,7 @@ Jobs are dispatched up to `--concurrency`. Each job gets an isolated checkout un
 
 ## Docker executor
 
-The default executor runs each job in a container with `--rm`, `--init`, `--cpus` (capped at host CPUs), `--memory`, and `--add-host host.docker.internal:host-gateway`. Any stale `ponton-job-*` containers are cleaned up at server startup.
+The default executor runs each job in a container with `--rm`, `--init`, `--cpus` (capped at host CPUs), `--memory`, and `--add-host host.docker.internal:host-gateway`. Containers are named `ponton-<instance>-job-<id>`, where the instance is derived from the server's data directory, so servers with different data directories can share one Docker daemon. A server removes only its own stale containers at startup.
 
 Before running a container, Ponton prepares a wrapped image (`ponton-job:<hash>`) from the job's base image or repo `dockerfile`:
 

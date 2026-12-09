@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
@@ -35,7 +36,8 @@ export async function startServer(opts: ServerOptions) {
 }
 
 async function start(opts: ServerOptions, unlock: () => void) {
-  const executor = opts.executor === 'docker' ? await dockerExecutor() : hostExecutor()
+  const instance = createHash('sha256').update(realpathSync(opts.dataDir)).digest('hex').slice(0, 8)
+  const executor = opts.executor === 'docker' ? await dockerExecutor(instance) : hostExecutor()
   const db = new Db(join(opts.dataDir, 'ponton.db'))
   const vault = new Vault(opts.dataDir)
 

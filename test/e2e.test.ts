@@ -299,6 +299,44 @@ test('a new push to a branch cancels the run it replaces, and follow streams log
   assert.equal((await waitForRun(second.id)).status, 'canceled')
 })
 
+test(
+  'a second server with its own data directory leaves running jobs alone',
+  { skip: executor !== 'docker' },
+  async () => {
+    const run = await trigger('slow')
+    const checks = job(run, 'checks')
+    for (;;) {
+      if ((await api<string>('GET', `/api/jobs/${checks.id}/logs`)).body.includes('sleep 60')) break
+      await new Promise((done) => setTimeout(done, 100))
+    }
+    const containers = () =>
+      execFileSync('docker', ['ps', '--format', '{{.Names}}', '--filter', 'name=^ponton-'], { encoding: 'utf8' })
+        .split('\n')
+        .filter((name) => name.endsWith(`-job-${checks.id}`))
+    const [mine] = containers()
+    assert.match(mine, /^ponton-[0-9a-f]{8}-job-\d+$/)
+
+    const other = await startServer({
+      port: 0,
+      host: '127.0.0.1',
+      dataDir: join(root, 'other-data'),
+      executor: 'docker',
+      concurrency: 1,
+      defaultImage: 'node:26',
+      retentionDays: 30,
+    })
+    try {
+      assert.deepEqual(containers(), [mine])
+      assert.equal((await api<JobView>('GET', `/api/jobs/${checks.id}`)).body.status, 'running')
+    } finally {
+      await other.close()
+    }
+
+    await api('POST', `/api/runs/${run.id}/cancel`)
+    assert.equal((await waitForRun(run.id)).status, 'canceled')
+  },
+)
+
 test('a commit without .ponton/ jobs is skipped, and unknown branches are a 404', async () => {
   git('checkout', '--quiet', '-b', 'empty')
   git('rm', '--quiet', '-r', '.ponton')

@@ -45,7 +45,8 @@ function watch(child: ChildProcess, onLine: JobSpec['onLine']): Promise<number> 
   })
 }
 
-export async function dockerExecutor(): Promise<Executor> {
+export async function dockerExecutor(instance: string): Promise<Executor> {
+  const prefix = `ponton-${instance}-job-`
   let info: string
   try {
     info = (await exec('docker', ['info', '--format', '{{.NCPU}}'])).stdout.trim()
@@ -57,15 +58,13 @@ export async function dockerExecutor(): Promise<Executor> {
   }
   const ncpu = Number(info)
 
-  const stale = (await exec('docker', ['ps', '-aq', '--filter', 'name=^ponton-job-'])).stdout
-    .split('\n')
-    .filter(Boolean)
+  const stale = (await exec('docker', ['ps', '-aq', '--filter', `name=^${prefix}`])).stdout.split('\n').filter(Boolean)
   if (stale.length) await exec('docker', ['rm', '-f', ...stale]).catch(() => {})
 
   return {
     kind: 'docker',
     apiHost: 'host.docker.internal',
-    prepare: prepareImage,
+    prepare: (spec) => prepareImage(spec, instance),
     async removeImage(tag) {
       try {
         await exec('docker', ['rmi', tag])
@@ -90,7 +89,7 @@ export async function dockerExecutor(): Promise<Executor> {
       ]).catch(() => {})
     },
     start(spec) {
-      const name = `ponton-job-${spec.id}`
+      const name = `${prefix}${spec.id}`
       const child = spawn(
         'docker',
         [
