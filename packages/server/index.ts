@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { Db } from './db.ts'
 import { dockerExecutor, hostExecutor } from './executor.ts'
 import { createApp } from './http/app.ts'
+import { lockDataDir } from './lock.ts'
 import { Scheduler } from './scheduler.ts'
 import { Vault } from './vault.ts'
 
@@ -39,6 +40,16 @@ function encryptStored(db: Db, vault: Vault) {
 
 export async function startServer(opts: ServerOptions) {
   mkdirSync(opts.dataDir, { recursive: true })
+  const unlock = lockDataDir(opts.dataDir)
+  try {
+    return await start(opts, unlock)
+  } catch (err) {
+    unlock()
+    throw err
+  }
+}
+
+async function start(opts: ServerOptions, unlock: () => void) {
   const executor = opts.executor === 'docker' ? await dockerExecutor() : hostExecutor()
   const db = new Db(join(opts.dataDir, 'ponton.db'))
   const vault = new Vault(opts.dataDir)
@@ -76,6 +87,7 @@ export async function startServer(opts: ServerOptions) {
       server.closeAllConnections()
       await scheduler.shutdown()
       db.close()
+      unlock()
     },
   }
 }

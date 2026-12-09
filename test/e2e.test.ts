@@ -307,6 +307,25 @@ test('a commit without .ponton/ jobs is skipped, and unknown branches are a 404'
   assert.equal((await api('POST', '/api/repos/demo/runs', { branch: 'nope' })).status, 404)
 })
 
+test('a second server on the same data directory refuses to start and touches nothing', async () => {
+  const marker = join(root, 'data', 'work', 'in-use')
+  mkdirSync(marker, { recursive: true })
+  await assert.rejects(
+    startServer({
+      port: 0,
+      host: '127.0.0.1',
+      dataDir: join(root, 'data'),
+      executor: 'host',
+      concurrency: 1,
+      defaultImage: 'node:26',
+      retentionDays: 30,
+    }),
+    /another ponton server \(pid \d+\) is already using/,
+  )
+  assert.deepEqual(readdirSync(join(root, 'data', 'work')), ['in-use'])
+  rmSync(marker, { recursive: true })
+})
+
 test('pruning removes runs older than the retention period and keeps recent ones', async () => {
   const runs = (await api<RunView[]>('GET', '/api/runs?limit=500')).body
   const oldest = runs.at(-1)!
