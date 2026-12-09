@@ -19,6 +19,12 @@ await bundleSize({ path: 'packages', gauge: 'Source size' })
 await new Gauge('Source lines', { type: 'number', unit: 'lines', icon: Icons.Code }).track({ value: lines(source) })
 await new Gauge('Test lines', { type: 'number', unit: 'lines', icon: Icons.Flask }).track({ value: lines(tests) })
 
+const ratio = lines(tests) / lines(source)
+new Gauge('Test to source ratio', { icon: Icons.Chart, description: 'test lines per source line' }).update({
+  value: Math.min(ratio, 1),
+  color: ratio >= 0.15 ? 'green' : 'yellow',
+})
+
 const dependencies = Object.keys(pkg.dependencies ?? {}).length
 new Gauge('Runtime dependencies', { type: 'number', icon: Icons.Package }).update({
   value: dependencies,

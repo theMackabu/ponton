@@ -27,7 +27,7 @@ The action sets two outputs: `jobs`, a JSON array of discovered job names, and `
 
 - `run()` wraps each command's output in a `::group::` / `::endgroup::` collapsible block.
 - `annotate()` with `filename` emits an inline diff annotation (`red`/`error`/`danger` = error, `yellow`/`orange`/`amber`/`warn` = warning, otherwise notice). Links and attachments emit notices and are appended to the job summary.
-- `Gauge` updates render as a table in `$GITHUB_STEP_SUMMARY`, with each gauge's icon, color, value, change from the previous value, and a bar when it has a ratio (percent gauges, and any gauge with a `max`). A Details column appears when a gauge has a `label` or `description`.
+- `Gauge` updates render in `$GITHUB_STEP_SUMMARY`, one line per gauge: its icon, name, color, a bar when it has a ratio (percent gauges, and any gauge with a `max`), its value, the change from the previous value, and its `label` and `description`.
 - `store` is backed by a JSON file restored and saved with `actions/cache`, scoped per job in a matrix with branch and default-branch fallback.
 - Secrets come from step `env`. Job config `env` and `label` apply; `size`, `image`, `dockerfile`, and `timeout` are ignored because GitHub controls the runner.
 
