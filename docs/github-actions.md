@@ -21,7 +21,7 @@ By default, every job file runs sequentially on one runner. See [examples/github
 | `store` | `true` | Persist `store` between workflow runs with `actions/cache`. |
 | `node-version` | `24` | Node.js version to install via `actions/setup-node` (must be 24+). |
 
-The action sets a single output, `jobs`, containing a JSON array of discovered job names for matrix jobs.
+The action sets two outputs: `jobs`, a JSON array of discovered job names, and `matrix`, a JSON array of `{ job, label }` objects for a matrix `include`, so each matrix job can be named by its label.
 
 ## SDK and config behavior
 

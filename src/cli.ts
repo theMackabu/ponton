@@ -33,6 +33,7 @@ Runs
 Local
   ponton run [job...]                    run .ponton/ jobs here, without a server
   ponton run --list                      print the job names as JSON
+  ponton run --matrix                    print [{ job, label }] as JSON
 
 Environment: PONTON_URL (default http://127.0.0.1:7878), PONTON_TOKEN`;
 
@@ -51,6 +52,7 @@ const { values: flags, positionals } = parseArgs({
     wait: { type: 'boolean' },
     follow: { type: 'boolean', short: 'f' },
     list: { type: 'boolean' },
+    matrix: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -266,7 +268,7 @@ done`);
 async function runLocal(names: string[]) {
   const dir = resolve('.ponton');
   if (!existsSync(dir)) {
-    if (flags.list) return console.log('[]');
+    if (flags.list || flags.matrix) return console.log('[]');
     fail('no .ponton/ directory here');
   }
   const files = readdirSync(dir, { withFileTypes: true })
@@ -274,8 +276,17 @@ async function runLocal(names: string[]) {
     .map((f) => f.name)
     .filter((f) => !names.length || names.includes(jobName(f).name))
     .sort();
+  const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
   if (flags.list) {
     console.log(JSON.stringify(files.map((f) => jobName(f).name)));
+    return;
+  }
+  if (flags.matrix) {
+    const entries = files.map((f) => {
+      const { name, label } = jobName(f);
+      return { job: name, label: resolveConfig(name, read).label ?? label };
+    });
+    console.log(JSON.stringify(entries));
     return;
   }
   if (!files.length) fail('no matching job files in .ponton/');
@@ -294,7 +305,6 @@ async function runLocal(names: string[]) {
   };
   const repo = process.env.GITHUB_REPOSITORY ?? 'local';
   const entry = fileURLToPath(new URL('./job/entry.ts', import.meta.url));
-  const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
 
   let failed = 0;
   for (const [index, file] of files.entries()) {

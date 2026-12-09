@@ -21,6 +21,9 @@ outputs:
   jobs:
     description: JSON array of the job names found in .ponton/, for use as a matrix.
     value: ${{ steps.list.outputs.jobs }}
+  matrix:
+    description: JSON array of { job, label } objects, for use as a matrix `include` with readable job names.
+    value: ${{ steps.list.outputs.matrix }}
 runs:
   using: composite
   steps:
@@ -29,7 +32,9 @@ runs:
         node-version: ${{ inputs.node-version }}
     - id: list
       shell: bash
-      run: echo "jobs=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "jobs=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
+        echo "matrix=$(node "$GITHUB_ACTION_PATH/src/cli.ts" run --matrix)" >> "$GITHUB_OUTPUT"
     - if: inputs.list-only != 'true' && inputs.store == 'true'
       uses: actions/cache/restore@v4
       with:

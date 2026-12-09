@@ -3,9 +3,10 @@ on: push
 
 jobs:
   discover:
+    name: Discover jobs
     runs-on: ubuntu-latest
     outputs:
-      jobs: ${{ steps.ponton.outputs.jobs }}
+      matrix: ${{ steps.ponton.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - id: ponton
@@ -13,15 +14,15 @@ jobs:
         with:
           list-only: true
 
-  job:
+  ponton:
     needs: discover
-    if: needs.discover.outputs.jobs != '[]'
+    if: needs.discover.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        job: ${{ fromJSON(needs.discover.outputs.jobs) }}
-    name: ${{ matrix.job }}
+        include: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    name: ${{ matrix.label }}
     steps:
       - uses: actions/checkout@v4
       - uses: OWNER/ponton@main
