@@ -1,13 +1,21 @@
 import { api, background, mode } from './client.ts'
+import { describeGauge, type GaugeState, type GaugeType } from './format.ts'
 import { githubGauge } from './github.ts'
+import { store } from './store.ts'
+import type { Color, Icon } from './style.ts'
 
 export interface GaugeProps {
+  type?: GaugeType
   value?: number
+  unit?: string
+  max?: number
+  previous?: number
+  state?: GaugeState
   label?: string
   description?: string
   href?: string
-  color?: string
-  icon?: string
+  color?: Color
+  icon?: Icon
 }
 
 export class Gauge {
@@ -26,12 +34,19 @@ export class Gauge {
       return Promise.resolve()
     }
     if (mode === 'console') {
-      const { value, label } = this.props
-      const pct = value === undefined ? '' : ` ${Math.round(value * 100)}%`
-      console.log(`[gauge] ${this.name}:${pct}${label ? ` ${label}` : ''}`)
+      const { label } = this.props
+      console.log(`[gauge] ${this.name}: ${describeGauge(this.props)}${label ? ` ${label}` : ''}`)
       return Promise.resolve()
     }
     const snapshot = { ...this.props }
     return background('gauge update', () => api('PUT', `/job/gauges/${encodeURIComponent(this.name)}`, snapshot))
+  }
+
+  async track(props: GaugeProps = {}): Promise<void> {
+    const key = `gauge:${this.name}`
+    const previous = await store.get<number>(key)
+    const value = props.value ?? this.props.value
+    if (typeof value === 'number') await store.set(key, value)
+    await this.update({ ...props, previous: typeof previous === 'number' ? previous : undefined })
   }
 }

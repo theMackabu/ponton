@@ -1,5 +1,6 @@
 import { api, background, mode } from './client.ts'
 import { githubAnnotate } from './github.ts'
+import type { Color, Icon } from './style.ts'
 
 export interface Annotation {
   label?: string
@@ -8,8 +9,8 @@ export interface Annotation {
   filename?: string
   line?: number
   endLine?: number
-  color?: string
-  icon?: string
+  color?: Color
+  icon?: Icon
 }
 
 export function annotate(annotation: Annotation): Promise<void> {

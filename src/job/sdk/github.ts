@@ -1,6 +1,8 @@
 import { appendFileSync } from 'node:fs'
 import type { Annotation } from './annotate.ts'
+import { formatGauge } from './format.ts'
 import type { GaugeProps } from './gauge.ts'
+import { dot, glyph, severity } from './style.ts'
 
 const notes: string[] = []
 const gauges = new Map<string, GaugeProps>()
@@ -17,18 +19,13 @@ export function command(name: string, properties: Record<string, string | number
   console.log(`::${name}${list ? ` ${list}` : ''}::${data(message)}`)
 }
 
-function level(color?: string): 'error' | 'warning' | 'notice' {
-  if (/red|error|danger/i.test(color ?? '')) return 'error'
-  if (/yellow|orange|amber|warn/i.test(color ?? '')) return 'warning'
-  return 'notice'
-}
-
 export function githubAnnotate(a: Annotation) {
   const message = [a.description, a.href].filter(Boolean).join(' ') || a.label || ''
-  command(level(a.color), { file: a.filename, line: a.line, endLine: a.endLine, title: a.label }, message)
+  command(severity(a.color), { file: a.filename, line: a.line, endLine: a.endLine, title: a.label }, message)
   if (a.filename) return
   const title = a.href ? `[${inline(a.label ?? a.href)}](${a.href})` : a.label ? `**${inline(a.label)}**` : ''
-  notes.push(`- ${[title, a.description && inline(a.description)].filter(Boolean).join(' — ')}`)
+  const text = [title, a.description && inline(a.description)].filter(Boolean).join(' — ')
+  notes.push(`- ${[glyph(a.icon) || dot(a.color), text].filter(Boolean).join(' ')}`)
 }
 
 export function githubGauge(name: string, props: GaugeProps) {
@@ -42,14 +39,13 @@ export function writeSummary() {
   if (gauges.size) {
     out += '| Gauge | Value | |\n|---|---|---|\n'
     for (const [name, g] of gauges) {
-      const filled = g.value === undefined ? 0 : Math.round(Math.min(Math.max(g.value, 0), 1) * 10)
-      const value =
-        g.value === undefined ? '' : `\`${'█'.repeat(filled)}${'░'.repeat(10 - filled)}\` ${Math.round(g.value * 100)}%`
+      const { value, delta, ratio } = formatGauge(g)
+      const filled = ratio === null ? 0 : Math.round(ratio * 10)
+      const bar = ratio === null ? '' : `\`${'█'.repeat(filled)}${'░'.repeat(10 - filled)}\` `
       const title = g.href ? `[${inline(name)}](${g.href})` : inline(name)
-      out += `| ${title} | ${value} | ${[g.label, g.description]
-        .filter(Boolean)
-        .map((s) => inline(s!))
-        .join(' — ')} |\n`
+      const mark = [glyph(g.icon), dot(g.color)].filter(Boolean).join(' ')
+      const notes = [g.label, g.description].filter(Boolean).map((s) => inline(s!))
+      out += `| ${[mark, title].filter(Boolean).join(' ')} | ${bar}${value}${delta ? ` (${delta})` : ''} | ${notes.join(' — ')} |\n`
     }
     out += '\n'
   }

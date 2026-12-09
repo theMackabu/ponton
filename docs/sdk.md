@@ -25,13 +25,58 @@ Attaches metadata to the run. At least one of `label`, `description`, or `href` 
 - With `href` (no `filename`): recorded as a `link`.
 - With neither: recorded as an `attachment`.
 
-Also accepts `color` and `icon`.
+Also accepts `color` and `icon` (see [Colors and icons](#colors-and-icons)).
 
 ## `new Gauge(name, props?)`
 
-Tracks a named indicator on the run. Call `gauge.update(props)` to merge and report updated fields: `value` (`0`–`1`), `label`, `description`, `href`, `color`, and `icon`.
+A named indicator on the run. `gauge.update(props)` merges the given fields into the gauge and reports it.
 
-`annotate()` and `gauge.update()` do not need to be awaited; the runner flushes pending requests before the job exits.
+```ts
+import { Gauge, Icons } from 'ponton'
+
+new Gauge('Coverage').update({ value: 0.87 })
+new Gauge('Warnings', { type: 'number', unit: 'warnings' }).update({ value: 12, color: 'yellow' })
+new Gauge('Deploy', { type: 'status', icon: Icons.Rocket }).update({ state: 'pass' })
+
+await new Gauge('Bundle size', { type: 'bytes' }).track({ value: 412_000, max: 500_000 })
+```
+
+| `type`     | `value` is                 | Shown as                                        |
+| ---------- | -------------------------- | ----------------------------------------------- |
+| `percent`  | A fraction from `0` to `1` | `87%` (the default type)                        |
+| `number`   | Any number, with a `unit`  | `12 warnings`                                   |
+| `bytes`    | A size in bytes            | `412 kB`                                        |
+| `duration` | A time in milliseconds     | `850ms`, `12.3s`, `2m 05s`                      |
+| `status`   | Not used; set `state`      | `pass`, `warn`, `fail`, `pending`, or `skipped` |
+
+| Field                   | Description                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `value`, `unit`         | The reading, and a unit for `number` gauges.                                 |
+| `max`                   | A limit or target. With it, non-percent gauges show `value / max` and a bar. |
+| `previous`              | An earlier reading. With it, the gauge shows the change, such as `(+20 kB)`. |
+| `state`                 | The state of a `status` gauge.                                               |
+| `label`, `description`  | Short text shown with the gauge, and a longer explanation.                   |
+| `href`, `color`, `icon` | A link, and how to draw it.                                                  |
+
+`gauge.track(props)` is `update` plus memory: it reads the gauge's last value from the [`store`](#store), reports it as `previous`, and saves the new value for the next run.
+
+`annotate()` and `gauge.update()` do not need to be awaited; the runner flushes pending requests before the job exits. `gauge.track()` reads the store, so await it.
+
+## Colors and icons
+
+`color` takes one of `red`, `orange`, `yellow`, `green`, `blue`, `purple`, or `gray` (also exported as the `Colors` list). On a code annotation, `red` is an error, `orange` and `yellow` are warnings, and anything else is a notice.
+
+`icon` takes a name from the exported `Icons` object:
+
+|             |              |              |            |               |
+| ----------- | ------------ | ------------ | ---------- | ------------- |
+| ✅ `Check`  | ❌ `X`       | ⚠️ `Warning` | ℹ️ `Info`  | 🔗 `Link`     |
+| 🚀 `Rocket` | 📦 `Package` | ⚖️ `Scale`   | ⏱️ `Clock` | 🐛 `Bug`      |
+| 🔒 `Lock`   | 🛡️ `Shield`  | 📊 `Chart`   | 🧪 `Flask` | 💻 `Code`     |
+| 🎨 `Brush`  | 👀 `Eye`     | 🌐 `Globe`   | 📄 `File`  | 🗄️ `Database` |
+| 🌿 `Branch` | 🏷️ `Tag`     | 🔥 `Flame`   | ⚡ `Zap`   | ✨ `Sparkles` |
+
+Both are stored as plain strings and returned by the API as given, so other values are accepted; the names above are the ones the CLI and the GitHub Actions summary know how to draw.
 
 ## `store`
 
@@ -49,6 +94,6 @@ The job's `JobContext`: `{ id, name, repo, run: { id }, branch: { name, sha } }`
 
 Ends the job immediately with the given exit code (default `0`, a pass). Commands still running are killed and pending annotations and gauge updates are sent first. It works by throwing, so code after it does not run; do not call it inside a `try` block that would catch it.
 
-TypeScript types `Job`, `Task`, `JobContext`, `RunOptions`, `RunResult`, `Annotation`, and `GaugeProps` are also exported from `'ponton'`.
+TypeScript types `Job`, `Task`, `JobContext`, `RunOptions`, `RunResult`, `Annotation`, `GaugeProps`, `GaugeType`, `GaugeState`, `Color`, and `Icon` are also exported from `'ponton'`.
 
 [Writing jobs](jobs.md) · [GitHub Actions](github-actions.md) · [SDK exports](../src/job/sdk/index.ts) · [Step runner](../src/job/sdk/run.ts)

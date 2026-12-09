@@ -5,6 +5,8 @@ import { availableParallelism, homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { describeGauge } from './job/sdk/format.ts'
+import { glyph } from './job/sdk/style.ts'
 import { JOB_FILE, jobName, resolveConfig } from './server/config.ts'
 
 const USAGE = `ponton — a small push-triggered CI server
@@ -139,8 +141,8 @@ function printRun(run: any) {
     console.log('\nGauges')
     table(
       run.gauges.map((g: any) => [
-        `  ${g.name}`,
-        g.value === null ? '' : `${Math.round(g.value * 100)}%`,
+        `  ${[glyph(g.icon), g.name].filter(Boolean).join(' ')}`,
+        describeGauge(g),
         g.label ?? '',
         g.href ?? '',
       ]),

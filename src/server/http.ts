@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { GaugeStates, GaugeTypes, type GaugeState, type GaugeType } from '../job/sdk/format.ts'
 import type { Db, JobRow, RepoRow, RunRow } from './db.ts'
 import type { LogLine, Scheduler } from './scheduler.ts'
 import { HttpError, now } from './util.ts'
@@ -45,6 +46,11 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 const optString = (v: unknown, name: string): string | null => {
   if (v === undefined || v === null) return null
   if (typeof v !== 'string') throw new HttpError(400, `"${name}" must be a string`)
+  return v
+}
+const optNumber = (v: unknown, name: string): number | null => {
+  if (v === undefined || v === null) return null
+  if (typeof v !== 'number' || !Number.isFinite(v)) throw new HttpError(400, `"${name}" must be a number`)
   return v
 }
 const optInt = (v: unknown, name: string): number | null => {
@@ -344,20 +350,33 @@ export function createApp(db: Db, scheduler: Scheduler, opts: { token?: string }
       /^\/job\/gauges\/([^/]+)$/,
       'job',
       ({ job, params, body }) => {
-        const value = body.value ?? null
-        if (value !== null && (typeof value !== 'number' || !(value >= 0 && value <= 1))) {
-          throw new HttpError(400, '"value" must be a number between 0 and 1')
+        const type = (body.type ?? 'percent') as GaugeType
+        if (!GaugeTypes.includes(type)) throw new HttpError(400, `"type" must be one of ${GaugeTypes.join(', ')}`)
+        const value = optNumber(body.value, 'value')
+        if (type === 'percent' && value !== null && !(value >= 0 && value <= 1)) {
+          throw new HttpError(400, '"value" must be between 0 and 1 for a percent gauge')
         }
+        const state = optString(body.state, 'state')
+        if (state !== null && !GaugeStates.includes(state as GaugeState)) {
+          throw new HttpError(400, `"state" must be one of ${GaugeStates.join(', ')}`)
+        }
+        if (type === 'status' && state === null) throw new HttpError(400, 'a status gauge needs a "state"')
         db.run(
-          `INSERT INTO gauges (runId, name, jobId, value, label, description, href, color, icon, updatedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT (runId, name) DO UPDATE SET jobId = excluded.jobId, value = excluded.value, label = excluded.label,
-             description = excluded.description, href = excluded.href, color = excluded.color, icon = excluded.icon,
-             updatedAt = excluded.updatedAt`,
+          `INSERT INTO gauges (runId, name, jobId, type, value, unit, max, previous, state, label, description, href, color, icon, updatedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (runId, name) DO UPDATE SET jobId = excluded.jobId, type = excluded.type, value = excluded.value,
+             unit = excluded.unit, max = excluded.max, previous = excluded.previous, state = excluded.state,
+             label = excluded.label, description = excluded.description, href = excluded.href, color = excluded.color,
+             icon = excluded.icon, updatedAt = excluded.updatedAt`,
           job.runId,
           params[0],
           job.id,
+          type,
           value,
+          optString(body.unit, 'unit'),
+          optNumber(body.max, 'max'),
+          optNumber(body.previous, 'previous'),
+          state,
           optString(body.label, 'label'),
           optString(body.description, 'description'),
           optString(body.href, 'href'),
