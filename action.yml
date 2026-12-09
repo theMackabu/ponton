@@ -6,7 +6,7 @@ inputs:
     required: false
     default: ""
   list-only:
-    description: Only set the `jobs` output, without running anything.
+    description: Only set the `matrix` output, without running anything.
     required: false
     default: "false"
   store:
@@ -18,9 +18,6 @@ inputs:
     required: false
     default: "26"
 outputs:
-  jobs:
-    description: JSON array of the job names found in .ponton/, for use as a matrix.
-    value: ${{ steps.list.outputs.jobs }}
   matrix:
     description: JSON array of { job, label } objects, for use as a matrix `include` with readable job names.
     value: ${{ steps.list.outputs.matrix }}
@@ -34,7 +31,6 @@ runs:
     - id: list
       shell: bash
       run: |
-        echo "jobs=$(node "$GITHUB_ACTION_PATH/packages/ponton/cli.ts" run --list)" >> "$GITHUB_OUTPUT"
         echo "matrix=$(node "$GITHUB_ACTION_PATH/packages/ponton/cli.ts" run --matrix)" >> "$GITHUB_OUTPUT"
     - if: inputs.list-only != 'true' && inputs.store == 'true'
       uses: actions/cache/restore@v6
@@ -47,6 +43,7 @@ runs:
       env:
         PONTON_LOCAL_STORE: ${{ runner.temp }}/ponton-store.json
         PONTON_JOB: ${{ inputs.job }}
+        PONTON_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         [ -f "$PONTON_LOCAL_STORE" ] || echo '{}' > "$PONTON_LOCAL_STORE"
         node "$GITHUB_ACTION_PATH/packages/ponton/cli.ts" run $PONTON_JOB
