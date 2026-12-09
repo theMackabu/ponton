@@ -11,7 +11,7 @@ COPY --from=node /deps/ /opt/ponton/lib/
 RUN if [ -f /etc/alpine-release ]; then apk add --no-cache bash libstdc++; fi; \
     /opt/ponton/bin/node -v >/dev/null 2>&1 || cp /opt/ponton/lib/* /usr/lib/; \
     /opt/ponton/bin/node -v
-COPY runner/entry.ts runner/package.json /opt/ponton/packages/runner/
+COPY runner /opt/ponton/packages/runner
 COPY sdk /opt/ponton/packages/sdk
 COPY recipes /opt/ponton/packages/recipes
 USER ${RUN_AS}

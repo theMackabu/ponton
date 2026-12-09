@@ -9,7 +9,11 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "ponton": ["./packages/sdk/index.ts"],
+      "ponton/recipes": ["./packages/recipes/index.ts"]
+    }
   },
-  "include": ["packages", "test", ".ponton", "docs/examples"]
+  "include": ["packages", "test", "scripts", ".ponton", "docs/examples"]
 }

@@ -4,19 +4,44 @@
   "description": "CI jobs as TypeScript files. Self-hosted, push-triggered, zero dependencies.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theMackabu/ponton.git"
+  },
+  "homepage": "https://github.com/theMackabu/ponton#readme",
+  "bugs": "https://github.com/theMackabu/ponton/issues",
+  "keywords": [
+    "ci",
+    "continuous-integration",
+    "typescript",
+    "self-hosted",
+    "github-actions",
+    "docker"
+  ],
   "bin": {
-    "ponton": "./packages/ponton/cli.ts"
+    "ponton": "./dist/ponton/cli.js"
   },
   "exports": {
-    ".": "./packages/sdk/index.ts",
-    "./recipes": "./packages/recipes/index.ts"
+    ".": {
+      "types": "./dist/sdk/index.d.ts",
+      "default": "./dist/sdk/index.js"
+    },
+    "./recipes": {
+      "types": "./dist/recipes/index.d.ts",
+      "default": "./dist/recipes/index.js"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "serve": "node packages/ponton/cli.ts serve",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/assets.ts",
+    "prepack": "node --run build"
   },
   "engines": {
     "node": ">=24"

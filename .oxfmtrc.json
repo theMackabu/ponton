@@ -16,5 +16,5 @@
       }
     }
   ],
-  "ignorePatterns": ["ant.lock"]
+  "ignorePatterns": ["ant.lock", "dist/"]
 }

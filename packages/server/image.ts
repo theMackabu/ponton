@@ -11,7 +11,10 @@ const exec = promisify(execFile)
 const PACKAGES = fileURLToPath(new URL('..', import.meta.url))
 const IMAGE_PACKAGES = ['runner', 'sdk', 'recipes']
 
-export const RUNNER_ENTRY = join(PACKAGES, 'runner', 'entry.ts')
+const EXT = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
+
+export const RUNNER_ENTRY = join(PACKAGES, 'runner', `entry.${EXT}`)
+export const CONTAINER_ENTRY = `/opt/ponton/packages/runner/entry.${EXT}`
 
 type Log = (stream: 'stdout' | 'stderr', text: string) => void
 

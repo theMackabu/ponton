@@ -2,7 +2,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
-import { prepareImage, RUNNER_ENTRY } from './image.ts'
+import { CONTAINER_ENTRY, prepareImage, RUNNER_ENTRY } from './image.ts'
 
 const exec = promisify(execFile)
 const NODE_FLAGS = ['--disable-warning=ExperimentalWarning']
@@ -116,7 +116,7 @@ export async function dockerExecutor(instance: string): Promise<Executor> {
           '/opt/ponton/bin/node',
           spec.image,
           ...NODE_FLAGS,
-          '/opt/ponton/packages/runner/entry.ts',
+          CONTAINER_ENTRY,
           `/code/${spec.file}`,
         ],
         { stdio: ['ignore', 'pipe', 'pipe'] },

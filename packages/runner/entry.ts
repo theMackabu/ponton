@@ -13,8 +13,9 @@ if (process.env.PONTON_ENV_FILE) {
   delete process.env.PONTON_ENV_FILE
 }
 
-const sdkUrl = new URL('../sdk/index.ts', import.meta.url).href
-const recipesUrl = new URL('../recipes/index.ts', import.meta.url).href
+const ext = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
+const sdkUrl = new URL(`../sdk/index.${ext}`, import.meta.url).href
+const recipesUrl = new URL(`../recipes/index.${ext}`, import.meta.url).href
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === 'ponton') return { url: sdkUrl, shortCircuit: true }
@@ -23,7 +24,7 @@ registerHooks({
   },
 })
 
-const internalUrl = new URL('../sdk/internal.ts', import.meta.url).href
+const internalUrl = new URL(`../sdk/internal.${ext}`, import.meta.url).href
 const sdk: typeof import('../sdk/index.ts') = await import(sdkUrl)
 const internal: typeof import('../sdk/internal.ts') = await import(internalUrl)
 

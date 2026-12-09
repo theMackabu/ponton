@@ -1,6 +1,6 @@
 # Development
 
-Ponton has no runtime dependencies and no build step. Node 24+ runs the TypeScript source directly via native type stripping. Dev dependencies (`@types/node`, `typescript`, `oxfmt`) are managed with [ant](https://antjs.org) (`ant.lock`).
+Ponton has no runtime dependencies, and no build step when run from a checkout. Node 24+ runs the TypeScript source directly via native type stripping. Dev dependencies (`@types/node`, `typescript`, `oxfmt`) are managed with [ant](https://antjs.org) (`ant.lock`).
 
 ## Checks
 
@@ -14,6 +14,18 @@ ant run format:check                                      # report unformatted f
 ```
 
 Formatting follows [.oxfmtrc.json](../.oxfmtrc.json), which is the Vite repository's config with a wider line: no semicolons, single quotes, 120 columns, and sorted imports.
+
+## Building and publishing
+
+The repository runs straight from the TypeScript source, but Node will not strip types from files inside `node_modules`, so the published package is compiled JavaScript.
+
+```sh
+ant run build      # compile packages/ to dist/ and copy the Dockerfile, migrations, and package manifests
+npm pack --dry-run # list exactly what would be published
+npm publish        # runs the build first (prepack), then publishes dist/, README.md, and LICENSE.txt
+```
+
+`package.json` points `bin` and `exports` at `dist/`, with type declarations for `'ponton'` and `'ponton/recipes'`, and `files` limits the package to `dist/`. Inside the repository, `tsconfig.json` maps those two imports back to the source, so typechecking and tests never need a build. Code that locates its own files (the job runner, the image builder) picks `.ts` or `.js` to match how it was loaded.
 
 ## Migrations
 

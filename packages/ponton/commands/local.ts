@@ -60,7 +60,8 @@ export async function local(names: string[]) {
     process.env.PONTON_DEFAULT_BRANCH ||
     git('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') ||
     'main'
-  const entry = fileURLToPath(new URL('../../runner/entry.ts', import.meta.url))
+  const ext = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
+  const entry = fileURLToPath(new URL(`../../runner/entry.${ext}`, import.meta.url))
   const { PONTON_API_URL, PONTON_JOB_TOKEN, ...inherited } = process.env
 
   let failed = 0
