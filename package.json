@@ -13,13 +13,16 @@
   "scripts": {
     "serve": "node src/cli.ts serve",
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "engines": {
     "node": ">=24"
   },
   "devDependencies": {
     "@types/node": "^26",
+    "oxfmt": "^0.82.0",
     "typescript": "^7"
   }
 }
