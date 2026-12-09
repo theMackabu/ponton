@@ -1,9 +1,9 @@
 {
   "name": "ponton",
   "version": "0.1.0",
-  "description": "A small, scriptable, push-triggered CI server. Jobs are TypeScript files in .ponton/.",
+  "description": "CI jobs as TypeScript files. Self-hosted, push-triggered, zero dependencies.",
   "type": "module",
-  "private": true,
+  "license": "MIT",
   "bin": {
     "ponton": "./src/cli.ts"
   },
