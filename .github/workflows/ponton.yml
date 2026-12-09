@@ -30,6 +30,12 @@ jobs:
     name: ${{ matrix.label }}
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.job == 'typecheck'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ant
+          key: ant-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ant.lock') }}
+          restore-keys: ant-${{ runner.os }}-${{ runner.arch }}-
       - uses: ./
         with:
           job: ${{ matrix.job }}
