@@ -32,8 +32,6 @@ export class Gauge {
       return Promise.resolve()
     }
     const snapshot = { ...this.props }
-    return background('gauge update', () =>
-      api('PUT', `/job/gauges/${encodeURIComponent(this.name)}`, snapshot),
-    )
+    return background('gauge update', () => api('PUT', `/job/gauges/${encodeURIComponent(this.name)}`, snapshot))
   }
 }

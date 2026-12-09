@@ -1,25 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
-import {
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { startServer } from '../src/server/index.ts'
 
-const executor =
-  process.env.PONTON_TEST_EXECUTOR === 'docker' ? 'docker' : 'host'
-const root = realpathSync(
-  mkdtempSync(
-    join(executor === 'docker' ? process.env.HOME! : tmpdir(), '.ponton-e2e-'),
-  ),
-)
+const executor = process.env.PONTON_TEST_EXECUTOR === 'docker' ? 'docker' : 'host'
+const root = realpathSync(mkdtempSync(join(executor === 'docker' ? process.env.HOME! : tmpdir(), '.ponton-e2e-')))
 const repoDir = join(root, 'repo')
 let server: Awaited<ReturnType<typeof startServer>>
 let base: string
@@ -81,46 +70,21 @@ const FILES: Record<string, string> = {
 }
 
 function git(...args: string[]) {
-  return execFileSync(
-    'git',
-    [
-      '-C',
-      repoDir,
-      '-c',
-      'user.name=test',
-      '-c',
-      'user.email=test@example.com',
-      ...args,
-    ],
-    {
-      encoding: 'utf8',
-    },
-  ).trim()
+  return execFileSync('git', ['-C', repoDir, '-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], {
+    encoding: 'utf8',
+  }).trim()
 }
 
-async function api(
-  method: string,
-  path: string,
-  body?: unknown,
-  headers: Record<string, string> = {},
-) {
+async function api(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
   const res = await fetch(base + path, {
     method,
     headers: { 'content-type': 'application/json', ...headers },
-    body:
-      body === undefined
-        ? undefined
-        : typeof body === 'string'
-          ? body
-          : JSON.stringify(body),
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   })
   const text = await res.text()
   return {
     status: res.status,
-    body:
-      text && res.headers.get('content-type')?.includes('json')
-        ? JSON.parse(text)
-        : text,
+    body: text && res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text,
   }
 }
 
@@ -144,20 +108,14 @@ before(async () => {
 
   server = await startServer({
     port: 0,
-    host:
-      executor === 'docker' && process.platform === 'linux'
-        ? '0.0.0.0'
-        : '127.0.0.1',
+    host: executor === 'docker' && process.platform === 'linux' ? '0.0.0.0' : '127.0.0.1',
     dataDir: join(root, 'data'),
     executor,
     concurrency: 4,
     defaultImage: 'node:26',
   })
   base = `http://127.0.0.1:${server.port}`
-  assert.equal(
-    (await api('POST', '/api/repos', { name: 'demo', url: repoDir })).status,
-    200,
-  )
+  assert.equal((await api('POST', '/api/repos', { name: 'demo', url: repoDir })).status, 200)
   assert.equal(
     (
       await api('PUT', '/api/repos/demo/secrets/API_KEY', {
@@ -209,17 +167,12 @@ test('a push runs every top-level job file and records what the jobs reported', 
     run.gauges.map((g: any) => [g.name, g.value, g.label, g.description]),
     [['Coverage', 0.87, '87%', 'line coverage']],
   )
-  assert.deepEqual(
-    run.annotations
-      .map((a: any) => [a.kind, a.label, a.filename, a.line, a.href])
-      .sort(),
-    [
-      ['attachment', 'From a script', null, null, null],
-      ['attachment', 'Heads up', null, null, null],
-      ['code', 'Lint', 'README.md', 1, null],
-      ['link', 'Preview', null, null, 'https://example.com/preview'],
-    ],
-  )
+  assert.deepEqual(run.annotations.map((a: any) => [a.kind, a.label, a.filename, a.line, a.href]).sort(), [
+    ['attachment', 'From a script', null, null, null],
+    ['attachment', 'Heads up', null, null, null],
+    ['code', 'Lint', 'README.md', 1, null],
+    ['link', 'Preview', null, null, 'https://example.com/preview'],
+  ])
 
   const log = (await api('GET', `/api/jobs/${checks.id}/logs`)).body as string
   assert.match(log, /hello world from main/)
@@ -229,26 +182,17 @@ test('a push runs every top-level job file and records what the jobs reported', 
   assert.doesNotMatch(log, /hunter2/)
 
   const alpine = run.jobs.find((j: any) => j.name === 'alpine')
-  const alpineLog = (await api('GET', `/api/jobs/${alpine.id}/logs`))
-    .body as string
-  assert.match(
-    alpineLog,
-    executor === 'docker' ? /^on alpine$/m : /^not alpine$/m,
-  )
+  const alpineLog = (await api('GET', `/api/jobs/${alpine.id}/logs`)).body as string
+  assert.match(alpineLog, executor === 'docker' ? /^on alpine$/m : /^not alpine$/m)
 
   const script = run.jobs.find((j: any) => j.name === 'script')
-  const scriptLog = (await api('GET', `/api/jobs/${script.id}/logs`))
-    .body as string
+  const scriptLog = (await api('GET', `/api/jobs/${script.id}/logs`)).body as string
   assert.match(scriptLog, /^script on main$/m)
   assert.doesNotMatch(scriptLog, /unreachable/)
 
   const custom = run.jobs.find((j: any) => j.name === 'custom')
-  const customLog = (await api('GET', `/api/jobs/${custom.id}/logs`))
-    .body as string
-  assert.match(
-    customLog,
-    executor === 'docker' ? /built from dockerfile/ : /built from nothing/,
-  )
+  const customLog = (await api('GET', `/api/jobs/${custom.id}/logs`)).body as string
+  assert.match(customLog, executor === 'docker' ? /built from dockerfile/ : /built from nothing/)
 
   const latest = await api('GET', '/api/repos/demo/branches/main')
   assert.equal(latest.body.id, run.id)
@@ -277,10 +221,7 @@ test('the store persists between runs, and a signed webhook triggers one', async
   const run = await waitForRun(hook.body.runId)
   assert.equal(run.trigger, 'push')
   const checks = run.jobs.find((j: any) => j.name === 'checks')
-  assert.match(
-    (await api('GET', `/api/jobs/${checks.id}/logs`)).body,
-    /run number 2/,
-  )
+  assert.match((await api('GET', `/api/jobs/${checks.id}/logs`)).body, /run number 2/)
 })
 
 test('a new push to a branch cancels the run it replaces, and follow streams logs to the end', async () => {
@@ -292,8 +233,7 @@ test('a new push to a branch cancels the run it replaces, and follow streams log
   git('rm', '--quiet', '.ponton/broken.ts', '.ponton/script.ts')
   git('commit', '--quiet', '-am', 'slow job')
 
-  const first = (await api('POST', '/api/repos/demo/runs', { branch: 'slow' }))
-    .body
+  const first = (await api('POST', '/api/repos/demo/runs', { branch: 'slow' })).body
   const jobId = first.jobs.find((j: any) => j.name === 'checks').id
 
   const stream = await fetch(`${base}/api/jobs/${jobId}/logs?follow`)
@@ -305,8 +245,7 @@ test('a new push to a branch cancels the run it replaces, and follow streams log
     seen += value
   }
 
-  const second = (await api('POST', '/api/repos/demo/runs', { branch: 'slow' }))
-    .body
+  const second = (await api('POST', '/api/repos/demo/runs', { branch: 'slow' })).body
   for (;;) {
     const { value, done } = await reader.read()
     seen += value ?? ''
@@ -323,11 +262,7 @@ test('a commit without .ponton/ jobs is skipped, and unknown branches are a 404'
   git('checkout', '--quiet', '-b', 'empty')
   git('rm', '--quiet', '-r', '.ponton')
   git('commit', '--quiet', '-m', 'no ponton')
-  const run = (await api('POST', '/api/repos/demo/runs', { branch: 'empty' }))
-    .body
+  const run = (await api('POST', '/api/repos/demo/runs', { branch: 'empty' })).body
   assert.equal(run.status, 'skipped')
-  assert.equal(
-    (await api('POST', '/api/repos/demo/runs', { branch: 'nope' })).status,
-    404,
-  )
+  assert.equal((await api('POST', '/api/repos/demo/runs', { branch: 'nope' })).status, 404)
 })

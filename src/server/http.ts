@@ -6,8 +6,7 @@ import type { LogLine, Scheduler } from './scheduler.ts'
 import { HttpError, now } from './util.ts'
 
 const MAX_BODY = 5 * 1024 * 1024
-const JOB_COLUMNS =
-  'id, runId, name, label, file, status, exitCode, error, config, startedAt, finishedAt'
+const JOB_COLUMNS = 'id, runId, name, label, file, status, exitCode, error, config, startedAt, finishedAt'
 
 interface Ctx {
   req: IncomingMessage
@@ -20,12 +19,7 @@ interface Ctx {
 }
 
 type Auth = 'none' | 'admin' | 'job' | 'hook'
-type Route = [
-  method: string,
-  pattern: RegExp,
-  auth: Auth,
-  handler: (ctx: Ctx) => unknown,
-]
+type Route = [method: string, pattern: RegExp, auth: Auth, handler: (ctx: Ctx) => unknown]
 
 function safeEqual(a: string, b: string): boolean {
   const hash = (s: string) => createHash('sha256').update(s).digest()
@@ -50,22 +44,16 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 
 const optString = (v: unknown, name: string): string | null => {
   if (v === undefined || v === null) return null
-  if (typeof v !== 'string')
-    throw new HttpError(400, `"${name}" must be a string`)
+  if (typeof v !== 'string') throw new HttpError(400, `"${name}" must be a string`)
   return v
 }
 const optInt = (v: unknown, name: string): number | null => {
   if (v === undefined || v === null) return null
-  if (!Number.isInteger(v))
-    throw new HttpError(400, `"${name}" must be an integer`)
+  if (!Number.isInteger(v)) throw new HttpError(400, `"${name}" must be an integer`)
   return v as number
 }
 
-export function createApp(
-  db: Db,
-  scheduler: Scheduler,
-  opts: { token?: string },
-) {
+export function createApp(db: Db, scheduler: Scheduler, opts: { token?: string }) {
   const repo = (name: string) => {
     const row = db.get<RepoRow>('SELECT * FROM repos WHERE name = ?', name)
     if (!row) throw new HttpError(404, `unknown repo "${name}"`)
@@ -83,20 +71,9 @@ export function createApp(
 
   const runView = (run: RunRow) => ({
     ...run,
-    jobs: db
-      .all<JobRow>(
-        `SELECT ${JOB_COLUMNS} FROM jobs WHERE runId = ? ORDER BY id`,
-        run.id,
-      )
-      .map(jobView),
-    gauges: db.all(
-      'SELECT * FROM gauges WHERE runId = ? ORDER BY name',
-      run.id,
-    ),
-    annotations: db.all(
-      'SELECT * FROM annotations WHERE runId = ? ORDER BY id',
-      run.id,
-    ),
+    jobs: db.all<JobRow>(`SELECT ${JOB_COLUMNS} FROM jobs WHERE runId = ? ORDER BY id`, run.id).map(jobView),
+    gauges: db.all('SELECT * FROM gauges WHERE runId = ? ORDER BY name', run.id),
+    annotations: db.all('SELECT * FROM annotations WHERE runId = ? ORDER BY id', run.id),
   })
 
   const getRun = (id: string) => {
@@ -113,9 +90,7 @@ export function createApp(
       /^\/api\/repos$/,
       'admin',
       () =>
-        db.all(
-          'SELECT name, url, createdAt, webhookSecret IS NOT NULL AS hasWebhookSecret FROM repos ORDER BY name',
-        ),
+        db.all('SELECT name, url, createdAt, webhookSecret IS NOT NULL AS hasWebhookSecret FROM repos ORDER BY name'),
     ],
     [
       'POST',
@@ -123,14 +98,8 @@ export function createApp(
       'admin',
       ({ body }) => {
         const { name, url } = body
-        if (
-          typeof name !== 'string' ||
-          !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)
-        ) {
-          throw new HttpError(
-            400,
-            '"name" must be letters, digits, dots, dashes or underscores',
-          )
+        if (typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) {
+          throw new HttpError(400, '"name" must be letters, digits, dots, dashes or underscores')
         }
         if (typeof url !== 'string' || !url || url.startsWith('-'))
           throw new HttpError(400, '"url" must be a git URL or path')
@@ -165,10 +134,7 @@ export function createApp(
       'admin',
       ({ params }) =>
         db
-          .all<{ key: string }>(
-            'SELECT key FROM secrets WHERE repo = ? ORDER BY key',
-            repo(params[0]).name,
-          )
+          .all<{ key: string }>('SELECT key FROM secrets WHERE repo = ? ORDER BY key', repo(params[0]).name)
           .map((s) => s.key),
     ],
     [
@@ -178,14 +144,10 @@ export function createApp(
       ({ params, body }) => {
         const [name, key] = [repo(params[0]).name, params[1]]
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key))
-          throw new HttpError(
-            400,
-            'secret names must be valid environment variable names',
-          )
+          throw new HttpError(400, 'secret names must be valid environment variable names')
         if (key.startsWith('PONTON_') || key === 'CI')
           throw new HttpError(400, 'names starting with PONTON_ are reserved')
-        if (typeof body.value !== 'string')
-          throw new HttpError(400, '"value" must be a string')
+        if (typeof body.value !== 'string') throw new HttpError(400, '"value" must be a string')
         db.run(
           'INSERT INTO secrets (repo, key, value) VALUES (?, ?, ?) ON CONFLICT (repo, key) DO UPDATE SET value = excluded.value',
           name,
@@ -200,11 +162,7 @@ export function createApp(
       /^\/api\/repos\/([^/]+)\/secrets\/([^/]+)$/,
       'admin',
       ({ params }) => {
-        db.run(
-          'DELETE FROM secrets WHERE repo = ? AND key = ?',
-          repo(params[0]).name,
-          params[1],
-        )
+        db.run('DELETE FROM secrets WHERE repo = ? AND key = ?', repo(params[0]).name, params[1])
         return { deleted: params[1] }
       },
     ],
@@ -252,10 +210,7 @@ export function createApp(
       /^\/api\/runs$/,
       'admin',
       ({ url }) => {
-        const limit = Math.min(
-          Math.max(Number(url.searchParams.get('limit')) || 30, 1),
-          500,
-        )
+        const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 30, 1), 500)
         return db.all(
           'SELECT * FROM runs WHERE (?1 IS NULL OR repo = ?1) AND (?2 IS NULL OR branch = ?2) ORDER BY id DESC LIMIT ?3',
           url.searchParams.get('repo'),
@@ -264,12 +219,7 @@ export function createApp(
         )
       },
     ],
-    [
-      'GET',
-      /^\/api\/runs\/(\d+)$/,
-      'admin',
-      ({ params }) => runView(getRun(params[0])),
-    ],
+    ['GET', /^\/api\/runs\/(\d+)$/, 'admin', ({ params }) => runView(getRun(params[0]))],
     [
       'POST',
       /^\/api\/runs\/(\d+)\/cancel$/,
@@ -286,10 +236,7 @@ export function createApp(
       /^\/api\/jobs\/(\d+)$/,
       'admin',
       ({ params }) => {
-        const job = db.get<JobRow>(
-          `SELECT ${JOB_COLUMNS} FROM jobs WHERE id = ?`,
-          Number(params[0]),
-        )
+        const job = db.get<JobRow>(`SELECT ${JOB_COLUMNS} FROM jobs WHERE id = ?`, Number(params[0]))
         if (!job) throw new HttpError(404, `unknown job ${params[0]}`)
         return jobView(job)
       },
@@ -300,8 +247,7 @@ export function createApp(
       'admin',
       ({ params, url, req, res }) => {
         const id = Number(params[0])
-        const job = () =>
-          db.get<JobRow>('SELECT status, exitCode FROM jobs WHERE id = ?', id)
+        const job = () => db.get<JobRow>('SELECT status, exitCode FROM jobs WHERE id = ?', id)
         if (!job()) throw new HttpError(404, `unknown job ${id}`)
         const after = Number(url.searchParams.get('after')) || 0
         const lines = db.all<LogLine>(
@@ -323,9 +269,7 @@ export function createApp(
           connection: 'keep-alive',
         })
         const send = ({ seq, ts, stream, text }: LogLine) =>
-          res.write(
-            `id: ${seq}\ndata: ${JSON.stringify({ seq, ts, stream, text })}\n\n`,
-          )
+          res.write(`id: ${seq}\ndata: ${JSON.stringify({ seq, ts, stream, text })}\n\n`)
         const end = () => {
           res.end(`event: end\ndata: ${JSON.stringify(job())}\n\n`)
           cleanup()
@@ -350,13 +294,11 @@ export function createApp(
       async ({ params, body }) => {
         let branch = body.branch
         if (typeof body.ref === 'string') {
-          if (!body.ref.startsWith('refs/heads/'))
-            return { ignored: 'not a branch' }
+          if (!body.ref.startsWith('refs/heads/')) return { ignored: 'not a branch' }
           branch = body.ref.slice('refs/heads/'.length)
         }
         const sha = optString(body.after ?? body.sha, 'sha') ?? undefined
-        if (body.deleted === true || (sha && /^0+$/.test(sha)))
-          return { ignored: 'branch deleted' }
+        if (body.deleted === true || (sha && /^0+$/.test(sha))) return { ignored: 'branch deleted' }
         const run = await scheduler.trigger(params[0], {
           branch: branch as string,
           sha,
@@ -376,10 +318,7 @@ export function createApp(
         const href = optString(body.href, 'href')
         const filename = optString(body.filename, 'filename')
         if (!label && !description && !href)
-          throw new HttpError(
-            400,
-            'an annotation needs a label, description or href',
-          )
+          throw new HttpError(400, 'an annotation needs a label, description or href')
         const kind = filename ? 'code' : href ? 'link' : 'attachment'
         const id = db.run(
           `INSERT INTO annotations (runId, jobId, kind, label, description, href, filename, line, endLine, color, icon, createdAt)
@@ -406,10 +345,7 @@ export function createApp(
       'job',
       ({ job, params, body }) => {
         const value = body.value ?? null
-        if (
-          value !== null &&
-          (typeof value !== 'number' || !(value >= 0 && value <= 1))
-        ) {
+        if (value !== null && (typeof value !== 'number' || !(value >= 0 && value <= 1))) {
           throw new HttpError(400, '"value" must be a number between 0 and 1')
         }
         db.run(
@@ -437,8 +373,7 @@ export function createApp(
       /^\/job\/steps$/,
       'job',
       ({ job, body }) => {
-        if (typeof body.command !== 'string')
-          throw new HttpError(400, '"command" must be a string')
+        if (typeof body.command !== 'string') throw new HttpError(400, '"command" must be a string')
         db.run(
           'INSERT INTO steps (jobId, label, command, exitCode, durationMs, startedAt) VALUES (?, ?, ?, ?, ?, ?)',
           job.id,
@@ -456,11 +391,7 @@ export function createApp(
       /^\/job\/store\/(.+)$/,
       'job',
       ({ job, params }) => {
-        const row = db.get<{ value: string }>(
-          'SELECT value FROM store WHERE repo = ? AND key = ?',
-          job.repo,
-          params[0],
-        )
+        const row = db.get<{ value: string }>('SELECT value FROM store WHERE repo = ? AND key = ?', job.repo, params[0])
         return { value: row ? JSON.parse(row.value) : null }
       },
     ],
@@ -469,8 +400,7 @@ export function createApp(
       /^\/job\/store\/(.+)$/,
       'job',
       ({ job, params, body }) => {
-        if (body.value === undefined)
-          throw new HttpError(400, '"value" is required')
+        if (body.value === undefined) throw new HttpError(400, '"value" is required')
         db.run(
           `INSERT INTO store (repo, key, value, updatedAt) VALUES (?, ?, ?, ?)
            ON CONFLICT (repo, key) DO UPDATE SET value = excluded.value, updatedAt = excluded.updatedAt`,
@@ -487,11 +417,7 @@ export function createApp(
       /^\/job\/store\/(.+)$/,
       'job',
       ({ job, params }) => {
-        db.run(
-          'DELETE FROM store WHERE repo = ? AND key = ?',
-          job.repo,
-          params[0],
-        )
+        db.run('DELETE FROM store WHERE repo = ? AND key = ?', job.repo, params[0])
         return { ok: true }
       },
     ],
@@ -500,8 +426,7 @@ export function createApp(
   function authorize(auth: Auth, ctx: Ctx) {
     const token = bearer(ctx.req)
     const admin = () => {
-      if (opts.token && !(token && safeEqual(token, opts.token)))
-        throw new HttpError(401, 'missing or wrong token')
+      if (opts.token && !(token && safeEqual(token, opts.token))) throw new HttpError(401, 'missing or wrong token')
     }
     if (auth === 'admin') admin()
     if (auth === 'job') {
@@ -515,20 +440,13 @@ export function createApp(
       ctx.job = job
     }
     if (auth === 'hook') {
-      const { webhookSecret } =
-        db.get<RepoRow>('SELECT * FROM repos WHERE name = ?', ctx.params[0]) ??
-        {}
+      const { webhookSecret } = db.get<RepoRow>('SELECT * FROM repos WHERE name = ?', ctx.params[0]) ?? {}
       if (!webhookSecret) return admin()
-      const expected = createHmac('sha256', webhookSecret)
-        .update(ctx.raw)
-        .digest('hex')
+      const expected = createHmac('sha256', webhookSecret).update(ctx.raw).digest('hex')
       const given = String(
-        ctx.req.headers['x-hub-signature-256'] ??
-          ctx.req.headers['x-gitea-signature'] ??
-          '',
+        ctx.req.headers['x-hub-signature-256'] ?? ctx.req.headers['x-gitea-signature'] ?? '',
       ).replace(/^sha256=/, '')
-      if (!safeEqual(given, expected))
-        throw new HttpError(401, 'bad webhook signature')
+      if (!safeEqual(given, expected)) throw new HttpError(401, 'bad webhook signature')
     }
   }
 
@@ -546,8 +464,7 @@ export function createApp(
           } catch {
             throw new HttpError(400, 'body must be JSON')
           }
-          if (typeof body !== 'object' || body === null)
-            throw new HttpError(400, 'body must be a JSON object')
+          if (typeof body !== 'object' || body === null) throw new HttpError(400, 'body must be a JSON object')
         }
         const ctx = {
           req,
@@ -567,12 +484,7 @@ export function createApp(
       }
       throw new HttpError(404, 'not found')
     } catch (err) {
-      const status =
-        err instanceof HttpError
-          ? err.status
-          : err instanceof URIError
-            ? 400
-            : 500
+      const status = err instanceof HttpError ? err.status : err instanceof URIError ? 400 : 500
       if (status === 500) console.error(err)
       if (res.headersSent) return void res.end()
       res.writeHead(status, { 'content-type': 'application/json' })

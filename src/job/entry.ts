@@ -9,10 +9,7 @@ if (!file) {
 }
 
 if (process.env.PONTON_ENV_FILE) {
-  Object.assign(
-    process.env,
-    JSON.parse(readFileSync(process.env.PONTON_ENV_FILE, 'utf8')),
-  )
+  Object.assign(process.env, JSON.parse(readFileSync(process.env.PONTON_ENV_FILE, 'utf8')))
   delete process.env.PONTON_ENV_FILE
 }
 
@@ -55,14 +52,10 @@ let exitCode = 0
 try {
   const mod = await import(pathToFileURL(file).href)
   const exported = mod.default?.default ?? mod.default
-  const script =
-    exported === undefined ||
-    (typeof exported === 'object' && !Array.isArray(exported))
+  const script = exported === undefined || (typeof exported === 'object' && !Array.isArray(exported))
   const tasks = script ? [] : Array.isArray(exported) ? exported : [exported]
   if (tasks.some((t) => typeof t !== 'function')) {
-    throw new Error(
-      `${file}: a default export must be a function or an array of functions`,
-    )
+    throw new Error(`${file}: a default export must be a function or an array of functions`)
   }
   for (const task of tasks) {
     const result = await task(sdk.context)

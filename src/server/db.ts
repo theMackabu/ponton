@@ -5,13 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const MIGRATIONS = fileURLToPath(new URL('../migrations', import.meta.url))
 
-export type Status =
-  | 'queued'
-  | 'running'
-  | 'passed'
-  | 'failed'
-  | 'canceled'
-  | 'skipped'
+export type Status = 'queued' | 'running' | 'passed' | 'failed' | 'canceled' | 'skipped'
 
 export interface RepoRow {
   name: string
@@ -61,9 +55,7 @@ export class Db {
   }
 
   private migrate() {
-    this.sql.exec(
-      'CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, appliedAt TEXT NOT NULL)',
-    )
+    this.sql.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY, appliedAt TEXT NOT NULL)')
     const applied = new Set(
       this.sql
         .prepare('SELECT name FROM migrations')
@@ -78,9 +70,7 @@ export class Db {
       this.sql.exec('BEGIN')
       try {
         this.sql.exec(readFileSync(join(MIGRATIONS, file), 'utf8'))
-        this.sql
-          .prepare('INSERT INTO migrations (name, appliedAt) VALUES (?, ?)')
-          .run(file, new Date().toISOString())
+        this.sql.prepare('INSERT INTO migrations (name, appliedAt) VALUES (?, ?)').run(file, new Date().toISOString())
         this.sql.exec('COMMIT')
       } catch (err) {
         this.sql.exec('ROLLBACK')
@@ -91,8 +81,7 @@ export class Db {
 
   private prepare(query: string): StatementSync {
     let statement = this.statements.get(query)
-    if (!statement)
-      this.statements.set(query, (statement = this.sql.prepare(query)))
+    if (!statement) this.statements.set(query, (statement = this.sql.prepare(query)))
     return statement
   }
 

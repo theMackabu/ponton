@@ -46,20 +46,8 @@ export function killChildren(): void {
   for (const child of children) killGroup(child)
 }
 
-export function run(
-  command: string,
-  options: RunOptions = {},
-): Promise<RunResult> {
-  const {
-    cwd,
-    env,
-    clearEnv = false,
-    expectedCode = 0,
-    allowAnyCode = false,
-    pipe = true,
-    label,
-    timeout,
-  } = options
+export function run(command: string, options: RunOptions = {}): Promise<RunResult> {
+  const { cwd, env, clearEnv = false, expectedCode = 0, allowAnyCode = false, pipe = true, label, timeout } = options
   if (mode === 'github') workflowCommand('group', {}, label ?? command)
   else if (label) console.log(`\n▸ ${label}`)
   console.log(`${label || mode === 'github' ? '' : '\n'}$ ${command}`)
@@ -123,20 +111,9 @@ export function run(
         }
         background('step report', () => api('POST', '/job/steps', step))
       }
-      if (timedOut)
-        reject(
-          new RunError(
-            `Command timed out after ${timeout}ms: ${command}`,
-            result,
-          ),
-        )
+      if (timedOut) reject(new RunError(`Command timed out after ${timeout}ms: ${command}`, result))
       else if (!allowAnyCode && exitCode !== expectedCode)
-        reject(
-          new RunError(
-            `Command exited with code ${exitCode} (expected ${expectedCode}): ${command}`,
-            result,
-          ),
-        )
+        reject(new RunError(`Command exited with code ${exitCode} (expected ${expectedCode}): ${command}`, result))
       else resolve(result)
     })
   })

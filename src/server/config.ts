@@ -28,32 +28,19 @@ export function normalizeSize(size: unknown): {
   if (size === undefined || size === null) return SIZES.micro
   if (typeof size === 'string') {
     const named = SIZES[size]
-    if (!named)
-      throw new Error(
-        `unknown size "${size}" (expected ${Object.keys(SIZES).join(', ')})`,
-      )
+    if (!named) throw new Error(`unknown size "${size}" (expected ${Object.keys(SIZES).join(', ')})`)
     return named
   }
-  if (typeof size !== 'object')
-    throw new Error('size must be a name or { cores, memory_mb }')
+  if (typeof size !== 'object') throw new Error('size must be a name or { cores, memory_mb }')
   const { cores: rawCores = 1, memory_mb: rawMemory } = size as {
     cores?: unknown
     memory_mb?: unknown
   }
-  if (typeof rawCores !== 'number' || !Number.isFinite(rawCores))
-    throw new Error('size.cores must be a number')
-  const cores = CORES.reduce((best, c) =>
-    Math.abs(c - rawCores) < Math.abs(best - rawCores) ? c : best,
-  )
+  if (typeof rawCores !== 'number' || !Number.isFinite(rawCores)) throw new Error('size.cores must be a number')
+  const cores = CORES.reduce((best, c) => (Math.abs(c - rawCores) < Math.abs(best - rawCores) ? c : best))
   const memory = rawMemory ?? cores * MIN_MB_PER_CORE
-  if (typeof memory !== 'number' || !Number.isFinite(memory))
-    throw new Error('size.memory_mb must be a number')
-  const memoryMb = Math.round(
-    Math.min(
-      Math.max(memory, cores * MIN_MB_PER_CORE),
-      cores * MAX_MB_PER_CORE,
-    ),
-  )
+  if (typeof memory !== 'number' || !Number.isFinite(memory)) throw new Error('size.memory_mb must be a number')
+  const memoryMb = Math.round(Math.min(Math.max(memory, cores * MIN_MB_PER_CORE), cores * MAX_MB_PER_CORE))
   return { cores, memoryMb }
 }
 
@@ -95,24 +82,17 @@ function parse(file: string, text: string): Raw {
 function loadShared(read: Read): Shared {
   const text = read(SHARED_FILE)
   const raw = text === null ? {} : parse(SHARED_FILE, text)
-  const unknown = Object.keys(raw).filter(
-    (key) => !['defaults', 'presets', 'jobs'].includes(key),
-  )
-  if (unknown.length)
-    throw new Error(
-      `${SHARED_FILE}: unknown key "${unknown[0]}" (expected defaults, presets, jobs)`,
-    )
+  const unknown = Object.keys(raw).filter((key) => !['defaults', 'presets', 'jobs'].includes(key))
+  if (unknown.length) throw new Error(`${SHARED_FILE}: unknown key "${unknown[0]}" (expected defaults, presets, jobs)`)
   const section = (key: string): Raw => {
     const value = raw[key] ?? {}
-    if (!isObject(value))
-      throw new Error(`${SHARED_FILE}: "${key}" must be an object`)
+    if (!isObject(value)) throw new Error(`${SHARED_FILE}: "${key}" must be an object`)
     return value
   }
   const entries = (key: string): Record<string, Raw> => {
     const value = section(key)
     for (const [name, entry] of Object.entries(value)) {
-      if (!isObject(entry))
-        throw new Error(`${SHARED_FILE}: ${key}.${name} must be an object`)
+      if (!isObject(entry)) throw new Error(`${SHARED_FILE}: ${key}.${name} must be an object`)
     }
     return value as Record<string, Raw>
   }
@@ -123,41 +103,23 @@ function loadShared(read: Read): Shared {
   }
 }
 
-function expand(
-  raw: Raw,
-  origin: string,
-  read: Read,
-  shared: Shared,
-  seen: string[],
-): Raw {
+function expand(raw: Raw, origin: string, read: Read, shared: Shared, seen: string[]): Raw {
   const { extends: parent, ...own } = raw
   if (parent === undefined) return own
-  if (typeof parent !== 'string')
-    throw new Error(
-      `${origin}: "extends" must be a preset, job or config file name`,
-    )
+  if (typeof parent !== 'string') throw new Error(`${origin}: "extends" must be a preset, job or config file name`)
   const chain = [...seen, origin]
-  return merge(
-    parent.endsWith('.json')
-      ? load(parent, read, shared, chain)
-      : named(parent, read, shared, chain),
-    own,
-  )
+  return merge(parent.endsWith('.json') ? load(parent, read, shared, chain) : named(parent, read, shared, chain), own)
 }
 
 function checkCycle(origin: string, seen: string[]) {
-  if (seen.includes(origin))
-    throw new Error(`config "extends" cycle: ${[...seen, origin].join(' -> ')}`)
+  if (seen.includes(origin)) throw new Error(`config "extends" cycle: ${[...seen, origin].join(' -> ')}`)
 }
 
 function named(name: string, read: Read, shared: Shared, seen: string[]): Raw {
   const origin = `${SHARED_FILE}#${name}`
   checkCycle(origin, seen)
   const entry = shared.presets[name] ?? shared.jobs[name]
-  if (!entry)
-    throw new Error(
-      `${seen.at(-1)} extends "${name}", which is not a preset or job in ${SHARED_FILE}`,
-    )
+  if (!entry) throw new Error(`${seen.at(-1)} extends "${name}", which is not a preset or job in ${SHARED_FILE}`)
   return expand(entry, origin, read, shared, seen)
 }
 
@@ -167,8 +129,7 @@ function load(file: string, read: Read, shared: Shared, seen: string[]): Raw {
   checkCycle(file, seen)
   const text = read(file)
   if (text === null) {
-    if (seen.length)
-      throw new Error(`${seen.at(-1)} extends ${file}, which does not exist`)
+    if (seen.length) throw new Error(`${seen.at(-1)} extends ${file}, which does not exist`)
     return {}
   }
   return expand(parse(file, text), file, read, shared, seen)
@@ -186,24 +147,20 @@ export function resolveConfig(job: string, read: Read): JobConfig {
 
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(raw.env as object)) {
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key))
-      throw new Error(`invalid env name "${key}"`)
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new Error(`invalid env name "${key}"`)
     env[key] = String(value)
   }
   for (const key of ['label', 'image', 'dockerfile'] as const) {
-    if (raw[key] !== undefined && typeof raw[key] !== 'string')
-      throw new Error(`"${key}" must be a string`)
+    if (raw[key] !== undefined && typeof raw[key] !== 'string') throw new Error(`"${key}" must be a string`)
   }
   if (
     typeof raw.dockerfile === 'string' &&
-    (raw.dockerfile.startsWith('/') ||
-      raw.dockerfile.split(/[\\/]/).includes('..'))
+    (raw.dockerfile.startsWith('/') || raw.dockerfile.split(/[\\/]/).includes('..'))
   ) {
     throw new Error('"dockerfile" must be a path inside the repo')
   }
   const timeout = raw.timeout ?? DEFAULT_TIMEOUT
-  if (typeof timeout !== 'number' || !(timeout > 0))
-    throw new Error('"timeout" must be a positive number of minutes')
+  if (typeof timeout !== 'number' || !(timeout > 0)) throw new Error('"timeout" must be a positive number of minutes')
 
   return {
     label: raw.label as string | undefined,

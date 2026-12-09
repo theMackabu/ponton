@@ -20,8 +20,7 @@ export interface ServerOptions {
 
 export async function startServer(opts: ServerOptions) {
   mkdirSync(opts.dataDir, { recursive: true })
-  const executor =
-    opts.executor === 'docker' ? await dockerExecutor() : hostExecutor()
+  const executor = opts.executor === 'docker' ? await dockerExecutor() : hostExecutor()
   const db = new Db(join(opts.dataDir, 'ponton.db'))
 
   let port = opts.port

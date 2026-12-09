@@ -13,20 +13,13 @@ export interface Annotation {
 }
 
 export function annotate(annotation: Annotation): Promise<void> {
-  if (mode === 'server')
-    return background('annotate', () =>
-      api('POST', '/job/annotations', annotation),
-    )
+  if (mode === 'server') return background('annotate', () => api('POST', '/job/annotations', annotation))
   if (mode === 'github') {
     githubAnnotate(annotation)
     return Promise.resolve()
   }
-  const where = annotation.filename
-    ? ` ${annotation.filename}${annotation.line ? `:${annotation.line}` : ''}`
-    : ''
-  const parts = [annotation.label, annotation.description, annotation.href]
-    .filter(Boolean)
-    .join(' — ')
+  const where = annotation.filename ? ` ${annotation.filename}${annotation.line ? `:${annotation.line}` : ''}` : ''
+  const parts = [annotation.label, annotation.description, annotation.href].filter(Boolean).join(' — ')
   console.log(`[annotation]${where} ${parts}`)
   return Promise.resolve()
 }

@@ -26,9 +26,7 @@ export interface SchedulerOptions {
 }
 
 function masker(secrets: string[]): (text: string) => string {
-  const values = secrets
-    .filter((v) => v.length >= 4)
-    .flatMap((v) => v.split('\n').filter((l) => l.length >= 4))
+  const values = secrets.filter((v) => v.length >= 4).flatMap((v) => v.split('\n').filter((l) => l.length >= 4))
   return (text) => values.reduce((t, v) => t.replaceAll(v, '***'), text)
 }
 
@@ -58,10 +56,7 @@ export class Scheduler {
       `UPDATE jobs SET status = 'failed', error = 'server restarted', finishedAt = ? WHERE status IN ('queued', 'running')`,
       at,
     )
-    this.db.run(
-      `UPDATE runs SET status = 'failed', finishedAt = ? WHERE status IN ('queued', 'running')`,
-      at,
-    )
+    this.db.run(`UPDATE runs SET status = 'failed', finishedAt = ? WHERE status IN ('queued', 'running')`, at)
   }
 
   mirrorPath(repo: string): string {
@@ -77,36 +72,19 @@ export class Scheduler {
     return next
   }
 
-  trigger(
-    repoName: string,
-    req: { branch: string; sha?: string; trigger: string },
-  ): Promise<RunRow> {
-    const repo = this.db.get<RepoRow>(
-      'SELECT * FROM repos WHERE name = ?',
-      repoName,
-    )
+  trigger(repoName: string, req: { branch: string; sha?: string; trigger: string }): Promise<RunRow> {
+    const repo = this.db.get<RepoRow>('SELECT * FROM repos WHERE name = ?', repoName)
     if (!repo) throw new HttpError(404, `unknown repo "${repoName}"`)
     const { branch } = req
-    if (typeof branch !== 'string' || !git.validBranch(branch))
-      throw new HttpError(400, 'invalid branch name')
-    if (req.sha !== undefined && !/^[0-9a-f]{7,64}$/.test(req.sha))
-      throw new HttpError(400, 'invalid sha')
+    if (typeof branch !== 'string' || !git.validBranch(branch)) throw new HttpError(400, 'invalid branch name')
+    if (req.sha !== undefined && !/^[0-9a-f]{7,64}$/.test(req.sha)) throw new HttpError(400, 'invalid sha')
 
     return this.lock(repoName, async () => {
       const mirror = this.mirrorPath(repoName)
       await mkdir(join(this.opts.dataDir, 'mirrors'), { recursive: true })
       await git.sync(repo.url, mirror)
-      const sha = await git.resolveCommit(
-        mirror,
-        req.sha ?? `refs/heads/${branch}`,
-      )
-      if (!sha)
-        throw new HttpError(
-          404,
-          req.sha
-            ? `commit ${req.sha} not found`
-            : `branch "${branch}" not found`,
-        )
+      const sha = await git.resolveCommit(mirror, req.sha ?? `refs/heads/${branch}`)
+      if (!sha) throw new HttpError(404, req.sha ? `commit ${req.sha} not found` : `branch "${branch}" not found`)
 
       const active = this.db.all<{ id: number }>(
         `SELECT id FROM runs WHERE repo = ? AND branch = ? AND status IN ('queued', 'running')`,
@@ -116,9 +94,7 @@ export class Scheduler {
       for (const { id } of active) this.cancelRun(id)
 
       const files = await git.listFiles(mirror, sha, JOBS_DIR)
-      const jobFiles = files
-        .filter((f) => JOB_FILE.test(f) && !/\.d\.m?ts$/.test(f))
-        .sort()
+      const jobFiles = files.filter((f) => JOB_FILE.test(f) && !/\.d\.m?ts$/.test(f)).sort()
       const configs = new Map<string, string | null>()
       for (const f of files.filter((f) => f.endsWith('.json'))) {
         configs.set(f, await git.readFile(mirror, sha, `${JOBS_DIR}/${f}`))
@@ -167,18 +143,11 @@ export class Scheduler {
   }
 
   cancelRun(runId: number) {
-    const jobs = this.db.all<JobRow>(
-      `SELECT * FROM jobs WHERE runId = ? AND status IN ('queued', 'running')`,
-      runId,
-    )
+    const jobs = this.db.all<JobRow>(`SELECT * FROM jobs WHERE runId = ? AND status IN ('queued', 'running')`, runId)
     for (const job of jobs) {
       if (job.status === 'queued') {
         this.queue = this.queue.filter((id) => id !== job.id)
-        this.db.run(
-          `UPDATE jobs SET status = 'canceled', finishedAt = ? WHERE id = ?`,
-          now(),
-          job.id,
-        )
+        this.db.run(`UPDATE jobs SET status = 'canceled', finishedAt = ? WHERE id = ?`, now(), job.id)
         this.events.emit(`end:${job.id}`)
       } else {
         this.canceled.add(job.id)
@@ -221,18 +190,11 @@ export class Scheduler {
   private async runJob(id: number) {
     const job = this.db.get<JobRow>('SELECT * FROM jobs WHERE id = ?', id)!
     if (job.status !== 'queued') return
-    const run = this.db.get<RunRow>(
-      'SELECT * FROM runs WHERE id = ?',
-      job.runId,
-    )!
+    const run = this.db.get<RunRow>('SELECT * FROM runs WHERE id = ?', job.runId)!
     const config: JobConfig = JSON.parse(job.config)
 
     const startedAt = now()
-    this.db.run(
-      `UPDATE jobs SET status = 'running', startedAt = ? WHERE id = ?`,
-      startedAt,
-      id,
-    )
+    this.db.run(`UPDATE jobs SET status = 'running', startedAt = ? WHERE id = ?`, startedAt, id)
     this.db.run(
       `UPDATE runs SET status = 'running', startedAt = ? WHERE id = ? AND status = 'queued'`,
       startedAt,
@@ -244,8 +206,7 @@ export class Scheduler {
       run.repo,
     )
     const mask = masker(secrets.map((s) => s.value))
-    const log = (stream: LogLine['stream'], text: string) =>
-      this.log(id, stream, mask(text))
+    const log = (stream: LogLine['stream'], text: string) => this.log(id, stream, mask(text))
 
     const workDir = join(this.opts.dataDir, 'work', `job-${id}`)
     const codeDir = join(workDir, 'code')
@@ -257,16 +218,8 @@ export class Scheduler {
     try {
       await rm(workDir, { recursive: true, force: true })
       await mkdir(workDir, { recursive: true })
-      log(
-        'system',
-        `Checking out ${run.repo} ${run.branch} @ ${run.sha.slice(0, 10)}`,
-      )
-      await git.checkout(
-        this.mirrorPath(run.repo),
-        run.sha,
-        run.branch,
-        codeDir,
-      )
+      log('system', `Checking out ${run.repo} ${run.branch} @ ${run.sha.slice(0, 10)}`)
+      await git.checkout(this.mirrorPath(run.repo), run.sha, run.branch, codeDir)
 
       const context = {
         id,
@@ -334,16 +287,9 @@ export class Scheduler {
       error = (err as Error).message
     }
 
-    const status: Status = this.canceled.delete(id)
-      ? 'canceled'
-      : exitCode === 0 && !error
-        ? 'passed'
-        : 'failed'
+    const status: Status = this.canceled.delete(id) ? 'canceled' : exitCode === 0 && !error ? 'passed' : 'failed'
     if (status === 'canceled') error = null
-    log(
-      'system',
-      `Job ${status}${error ? `: ${error}` : exitCode ? ` (exit code ${exitCode})` : ''}`,
-    )
+    log('system', `Job ${status}${error ? `: ${error}` : exitCode ? ` (exit code ${exitCode})` : ''}`)
     this.db.run(
       'UPDATE jobs SET status = ?, exitCode = ?, error = ?, finishedAt = ? WHERE id = ?',
       status,
@@ -362,11 +308,7 @@ export class Scheduler {
     const statuses = this.db
       .all<{ status: Status }>('SELECT status FROM jobs WHERE runId = ?', runId)
       .map((j) => j.status)
-    if (
-      !statuses.length ||
-      statuses.some((s) => s === 'queued' || s === 'running')
-    )
-      return
+    if (!statuses.length || statuses.some((s) => s === 'queued' || s === 'running')) return
     const status: Status = statuses.includes('failed')
       ? 'failed'
       : statuses.includes('canceled')

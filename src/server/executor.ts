@@ -31,16 +31,9 @@ export interface Executor {
   start(spec: JobSpec): JobProcess
 }
 
-function watch(
-  child: ChildProcess,
-  onLine: JobSpec['onLine'],
-): Promise<number> {
-  createInterface({ input: child.stdout! }).on('line', (line) =>
-    onLine('stdout', line),
-  )
-  createInterface({ input: child.stderr! }).on('line', (line) =>
-    onLine('stderr', line),
-  )
+function watch(child: ChildProcess, onLine: JobSpec['onLine']): Promise<number> {
+  createInterface({ input: child.stdout! }).on('line', (line) => onLine('stdout', line))
+  createInterface({ input: child.stderr! }).on('line', (line) => onLine('stderr', line))
   return new Promise((resolve) => {
     child.on('error', (err) => {
       onLine('stderr', `failed to start: ${err.message}`)
@@ -53,25 +46,16 @@ function watch(
 export async function dockerExecutor(): Promise<Executor> {
   let info: string
   try {
-    info = (
-      await exec('docker', ['info', '--format', '{{.NCPU}}'])
-    ).stdout.trim()
+    info = (await exec('docker', ['info', '--format', '{{.NCPU}}'])).stdout.trim()
   } catch (err) {
-    const detail = (
-      (err as { stderr?: string }).stderr || (err as Error).message
-    )
-      .trim()
-      .split('\n')
-      .at(-1)
+    const detail = ((err as { stderr?: string }).stderr || (err as Error).message).trim().split('\n').at(-1)
     throw new Error(
       `Docker is not available (${detail}). Start Docker, or run jobs on this machine with --executor host.`,
     )
   }
   const ncpu = Number(info)
 
-  const stale = (
-    await exec('docker', ['ps', '-aq', '--filter', 'name=^ponton-job-'])
-  ).stdout
+  const stale = (await exec('docker', ['ps', '-aq', '--filter', 'name=^ponton-job-'])).stdout
     .split('\n')
     .filter(Boolean)
   if (stale.length) await exec('docker', ['rm', '-f', ...stale]).catch(() => {})
@@ -121,8 +105,7 @@ export async function dockerExecutor(): Promise<Executor> {
         kill() {
           if (killing) return
           killing = true
-          const tick = () =>
-            void remove().then(() => gone || setTimeout(tick, 500))
+          const tick = () => void remove().then(() => gone || setTimeout(tick, 500))
           tick()
         },
       }
@@ -132,35 +115,19 @@ export async function dockerExecutor(): Promise<Executor> {
 
 export function hostExecutor(): Executor {
   const env: Record<string, string> = {}
-  for (const key of [
-    'PATH',
-    'HOME',
-    'USER',
-    'SHELL',
-    'LANG',
-    'TMPDIR',
-    'TERM',
-  ]) {
+  for (const key of ['PATH', 'HOME', 'USER', 'SHELL', 'LANG', 'TMPDIR', 'TERM']) {
     if (process.env[key]) env[key] = process.env[key]
   }
   return {
     kind: 'host',
     apiHost: '127.0.0.1',
     start(spec) {
-      const child = spawn(
-        process.execPath,
-        [
-          ...NODE_FLAGS,
-          join(JOB_DIR, 'entry.ts'),
-          join(spec.codeDir, spec.file),
-        ],
-        {
-          cwd: spec.codeDir,
-          env: { ...env, PONTON_ENV_FILE: spec.envFile },
-          stdio: ['ignore', 'pipe', 'pipe'],
-          detached: true,
-        },
-      )
+      const child = spawn(process.execPath, [...NODE_FLAGS, join(JOB_DIR, 'entry.ts'), join(spec.codeDir, spec.file)], {
+        cwd: spec.codeDir,
+        env: { ...env, PONTON_ENV_FILE: spec.envFile },
+        stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true,
+      })
       const signal = (sig: NodeJS.Signals) => {
         try {
           if (child.pid) process.kill(-child.pid, sig)

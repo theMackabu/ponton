@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { normalizeSize, resolveConfig } from '../src/server/config.ts'
 
-const files = (map: Record<string, unknown>) => (file: string) =>
-  file in map ? JSON.stringify(map[file]) : null
+const files = (map: Record<string, unknown>) => (file: string) => (file in map ? JSON.stringify(map[file]) : null)
 
 test('custom sizes snap to valid cores and clamp memory per core', () => {
   assert.deepEqual(normalizeSize({ cores: 3, memory_mb: 100 }), {
@@ -56,37 +55,12 @@ test('a job without config gets the defaults', () => {
 })
 
 test('broken configs are rejected with a reason', () => {
+  assert.throws(() => resolveConfig('a', files({ 'a.config.json': { extends: 'a.config.json' } })), /cycle/)
+  assert.throws(() => resolveConfig('a', files({ 'a.config.json': { extends: 'missing.json' } })), /does not exist/)
+  assert.throws(() => resolveConfig('a', files({ 'a.config.json': { extends: '../x.json' } })), /directly in \.ponton/)
+  assert.throws(() => resolveConfig('a', (f) => (f === 'a.config.json' ? '{nope' : null)), /a\.config\.json/)
   assert.throws(
-    () =>
-      resolveConfig(
-        'a',
-        files({ 'a.config.json': { extends: 'a.config.json' } }),
-      ),
-    /cycle/,
-  )
-  assert.throws(
-    () =>
-      resolveConfig(
-        'a',
-        files({ 'a.config.json': { extends: 'missing.json' } }),
-      ),
-    /does not exist/,
-  )
-  assert.throws(
-    () =>
-      resolveConfig('a', files({ 'a.config.json': { extends: '../x.json' } })),
-    /directly in \.ponton/,
-  )
-  assert.throws(
-    () => resolveConfig('a', (f) => (f === 'a.config.json' ? '{nope' : null)),
-    /a\.config\.json/,
-  )
-  assert.throws(
-    () =>
-      resolveConfig(
-        'a',
-        files({ 'a.config.json': { dockerfile: '../Dockerfile' } }),
-      ),
+    () => resolveConfig('a', files({ 'a.config.json': { dockerfile: '../Dockerfile' } })),
     /inside the repo/,
   )
 })
@@ -133,16 +107,9 @@ test('a per-job file overrides config.json, and either can extend the other', ()
 })
 
 test('mistakes in config.json are rejected with a reason', () => {
+  assert.throws(() => resolveConfig('a', files({ 'config.json': { label: 'top level' } })), /unknown key "label"/)
   assert.throws(
-    () => resolveConfig('a', files({ 'config.json': { label: 'top level' } })),
-    /unknown key "label"/,
-  )
-  assert.throws(
-    () =>
-      resolveConfig(
-        'a',
-        files({ 'config.json': { jobs: { a: { extends: 'nope' } } } }),
-      ),
+    () => resolveConfig('a', files({ 'config.json': { jobs: { a: { extends: 'nope' } } } })),
     /not a preset or job/,
   )
   assert.throws(
@@ -156,8 +123,7 @@ test('mistakes in config.json are rejected with a reason', () => {
     /cycle/,
   )
   assert.throws(
-    () =>
-      resolveConfig('a', files({ 'config.json': { jobs: { a: 'large' } } })),
+    () => resolveConfig('a', files({ 'config.json': { jobs: { a: 'large' } } })),
     /jobs\.a must be an object/,
   )
 })

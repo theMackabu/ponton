@@ -26,8 +26,7 @@ function hashDir(dir: string): string {
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
     .sort()
-  for (const path of entries)
-    hash.update(path.slice(dir.length)).update(readFileSync(path))
+  for (const path of entries) hash.update(path.slice(dir.length)).update(readFileSync(path))
   return hash.digest('hex')
 }
 
@@ -36,54 +35,30 @@ const wrapping = new Map<string, Promise<void>>()
 
 function docker(args: string[], onLine: Log): Promise<void> {
   const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] })
-  createInterface({ input: child.stdout }).on('line', (line) =>
-    onLine('stdout', line),
-  )
-  createInterface({ input: child.stderr }).on('line', (line) =>
-    onLine('stderr', line),
-  )
+  createInterface({ input: child.stdout }).on('line', (line) => onLine('stdout', line))
+  createInterface({ input: child.stderr }).on('line', (line) => onLine('stderr', line))
   return new Promise((resolve, reject) => {
     child.on('error', reject)
     child.on('close', (code) =>
-      code === 0
-        ? resolve()
-        : reject(new Error(`docker ${args[0]} exited with code ${code}`)),
+      code === 0 ? resolve() : reject(new Error(`docker ${args[0]} exited with code ${code}`)),
     )
   })
 }
 
 async function imageId(ref: string): Promise<string | null> {
   try {
-    return (
-      await exec('docker', ['image', 'inspect', '--format', '{{.Id}}', ref])
-    ).stdout.trim()
+    return (await exec('docker', ['image', 'inspect', '--format', '{{.Id}}', ref])).stdout.trim()
   } catch {
     return null
   }
 }
 
 async function wrap(base: string, tag: string, onLine: Log): Promise<void> {
-  const musl = await exec('docker', [
-    'run',
-    '--rm',
-    '--entrypoint',
-    '/bin/sh',
-    base,
-    '-c',
-    'ls /lib/ld-musl-*',
-  ]).then(
+  const musl = await exec('docker', ['run', '--rm', '--entrypoint', '/bin/sh', base, '-c', 'ls /lib/ld-musl-*']).then(
     () => true,
     () => false,
   )
-  const user = (
-    await exec('docker', [
-      'image',
-      'inspect',
-      '--format',
-      '{{.Config.User}}',
-      base,
-    ])
-  ).stdout.trim()
+  const user = (await exec('docker', ['image', 'inspect', '--format', '{{.Config.User}}', base])).stdout.trim()
   await docker(
     [
       'build',

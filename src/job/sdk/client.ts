@@ -4,20 +4,12 @@ const API = process.env.PONTON_API_URL
 const TOKEN = process.env.PONTON_JOB_TOKEN
 
 export const mode: 'server' | 'github' | 'console' =
-  API && TOKEN
-    ? 'server'
-    : process.env.GITHUB_ACTIONS === 'true'
-      ? 'github'
-      : 'console'
+  API && TOKEN ? 'server' : process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'console'
 
 const pending = new Set<Promise<void>>()
 let lastReport: Promise<void> = Promise.resolve()
 
-export async function api<T = unknown>(
-  method: string,
-  path: string,
-  body?: unknown,
-): Promise<T> {
+export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(API + path, {
     method,
     headers: {
@@ -26,21 +18,14 @@ export async function api<T = unknown>(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!res.ok)
-    throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`)
+  if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`)
   return (await res.json()) as T
 }
 
-export function background(
-  what: string,
-  send: () => Promise<unknown>,
-): Promise<void> {
+export function background(what: string, send: () => Promise<unknown>): Promise<void> {
   const q = lastReport.then(send).then(
     () => {},
-    (e) =>
-      console.error(
-        `[ponton] ${what} failed: ${e instanceof Error ? e.message : e}`,
-      ),
+    (e) => console.error(`[ponton] ${what} failed: ${e instanceof Error ? e.message : e}`),
   )
   lastReport = q
   pending.add(q)

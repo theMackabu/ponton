@@ -23,11 +23,7 @@ async function git(...args: string[]): Promise<string> {
 }
 
 export function validBranch(name: string): boolean {
-  return (
-    /^[^\s~^:?*[\\-][^\s~^:?*[\\]*$/.test(name) &&
-    !name.includes('..') &&
-    !name.endsWith('/')
-  )
+  return /^[^\s~^:?*[\\-][^\s~^:?*[\\]*$/.test(name) && !name.includes('..') && !name.endsWith('/')
 }
 
 export async function sync(url: string, mirror: string): Promise<void> {
@@ -39,32 +35,17 @@ export async function sync(url: string, mirror: string): Promise<void> {
   await git('--git-dir', mirror, 'fetch', '--quiet', '--prune', 'origin')
 }
 
-export async function resolveCommit(
-  mirror: string,
-  rev: string,
-): Promise<string | null> {
+export async function resolveCommit(mirror: string, rev: string): Promise<string | null> {
   try {
     return (
-      await git(
-        '--git-dir',
-        mirror,
-        'rev-parse',
-        '--verify',
-        '--quiet',
-        '--end-of-options',
-        `${rev}^{commit}`,
-      )
+      await git('--git-dir', mirror, 'rev-parse', '--verify', '--quiet', '--end-of-options', `${rev}^{commit}`)
     ).trim()
   } catch {
     return null
   }
 }
 
-export async function listFiles(
-  mirror: string,
-  sha: string,
-  dir: string,
-): Promise<string[]> {
+export async function listFiles(mirror: string, sha: string, dir: string): Promise<string[]> {
   const out = await git('--git-dir', mirror, 'ls-tree', '-z', sha, `${dir}/`)
   return out
     .split('\0')
@@ -77,11 +58,7 @@ export async function listFiles(
     .map((e) => e.name)
 }
 
-export async function readFile(
-  mirror: string,
-  sha: string,
-  path: string,
-): Promise<string | null> {
+export async function readFile(mirror: string, sha: string, path: string): Promise<string | null> {
   try {
     return await git('--git-dir', mirror, 'show', `${sha}:${path}`)
   } catch {
@@ -90,17 +67,10 @@ export async function readFile(
 }
 
 export async function subject(mirror: string, sha: string): Promise<string> {
-  return (
-    await git('--git-dir', mirror, 'log', '-1', '--format=%s', sha)
-  ).trim()
+  return (await git('--git-dir', mirror, 'log', '-1', '--format=%s', sha)).trim()
 }
 
-export async function checkout(
-  mirror: string,
-  sha: string,
-  branch: string,
-  dir: string,
-): Promise<void> {
+export async function checkout(mirror: string, sha: string, branch: string, dir: string): Promise<void> {
   await git('clone', '--quiet', '--no-checkout', '--', mirror, dir)
   await git('-C', dir, 'checkout', '--quiet', '-B', branch, sha)
 }

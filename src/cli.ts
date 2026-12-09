@@ -57,10 +57,7 @@ const { values: flags, positionals } = parseArgs({
   },
 })
 
-const URL_BASE = (process.env.PONTON_URL ?? 'http://127.0.0.1:7878').replace(
-  /\/$/,
-  '',
-)
+const URL_BASE = (process.env.PONTON_URL ?? 'http://127.0.0.1:7878').replace(/\/$/, '')
 const TOKEN = process.env.PONTON_TOKEN
 
 function fail(message: string): never {
@@ -72,11 +69,7 @@ function need(value: string | undefined, name: string): string {
   return value ?? fail(`missing <${name}>\n\n${USAGE}`)
 }
 
-async function request(
-  method: string,
-  path: string,
-  body?: unknown,
-): Promise<Response> {
+async function request(method: string, path: string, body?: unknown): Promise<Response> {
   let res: Response
   try {
     res = await fetch(URL_BASE + path, {
@@ -88,9 +81,7 @@ async function request(
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    fail(
-      `cannot reach the server at ${URL_BASE} (is \`ponton serve\` running?)`,
-    )
+    fail(`cannot reach the server at ${URL_BASE} (is \`ponton serve\` running?)`)
   }
   if (!res.ok) {
     const text = await res.text()
@@ -103,11 +94,7 @@ async function request(
   return res
 }
 
-async function api<T = any>(
-  method: string,
-  path: string,
-  body?: unknown,
-): Promise<T> {
+async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
   return (await request(method, path, body)).json() as Promise<T>
 }
 
@@ -115,11 +102,7 @@ const enc = encodeURIComponent
 
 function table(rows: (string | number | null | undefined)[][]) {
   const widths: number[] = []
-  for (const row of rows)
-    row.forEach(
-      (cell, i) =>
-        (widths[i] = Math.max(widths[i] ?? 0, String(cell ?? '').length)),
-    )
+  for (const row of rows) row.forEach((cell, i) => (widths[i] = Math.max(widths[i] ?? 0, String(cell ?? '').length)))
   for (const row of rows)
     console.log(
       row
@@ -131,18 +114,12 @@ function table(rows: (string | number | null | undefined)[][]) {
 
 function duration(from: string | null, to: string | null): string {
   if (!from) return ''
-  const seconds = Math.round(
-    (new Date(to ?? Date.now()).getTime() - new Date(from).getTime()) / 1000,
-  )
-  return seconds >= 60
-    ? `${Math.floor(seconds / 60)}m${seconds % 60}s`
-    : `${seconds}s`
+  const seconds = Math.round((new Date(to ?? Date.now()).getTime() - new Date(from).getTime()) / 1000)
+  return seconds >= 60 ? `${Math.floor(seconds / 60)}m${seconds % 60}s` : `${seconds}s`
 }
 
 function printRun(run: any) {
-  console.log(
-    `Run ${run.id}  ${run.status}  ${run.repo} ${run.branch} @ ${run.sha.slice(0, 10)}  ${run.message ?? ''}`,
-  )
+  console.log(`Run ${run.id}  ${run.status}  ${run.repo} ${run.branch} @ ${run.sha.slice(0, 10)}  ${run.message ?? ''}`)
   if (run.jobs.length) {
     console.log('\nJobs')
     table(
@@ -174,9 +151,7 @@ function printRun(run: any) {
     table(
       run.annotations.map((a: any) => [
         `  ${a.kind}`,
-        a.filename
-          ? `${a.filename}${a.line ? `:${a.line}` : ''}`
-          : (a.href ?? ''),
+        a.filename ? `${a.filename}${a.line ? `:${a.line}` : ''}` : (a.href ?? ''),
         [a.label, a.description].filter(Boolean).join(' — '),
       ]),
     )
@@ -196,8 +171,7 @@ async function followLogs(jobId: string) {
       buffer = buffer.slice(index + 2)
       const data = /^data: (.*)$/m.exec(event)?.[1]
       if (!data) continue
-      if (event.startsWith('event: end'))
-        return JSON.parse(data) as { status: string; exitCode: number | null }
+      if (event.startsWith('event: end')) return JSON.parse(data) as { status: string; exitCode: number | null }
       console.log(JSON.parse(data).text)
     }
   }
@@ -206,15 +180,12 @@ async function followLogs(jobId: string) {
 async function serve() {
   const { startServer } = await import('./server/index.ts')
   const executor = flags.executor ?? process.env.PONTON_EXECUTOR ?? 'docker'
-  if (executor !== 'docker' && executor !== 'host')
-    fail('--executor must be docker or host')
+  if (executor !== 'docker' && executor !== 'host') fail('--executor must be docker or host')
   const host = flags.host ?? '127.0.0.1'
   const server = await startServer({
     port: Number(flags.port ?? process.env.PORT ?? 7878),
     host,
-    dataDir: resolve(
-      flags.data ?? process.env.PONTON_DATA ?? join(homedir(), '.ponton'),
-    ),
+    dataDir: resolve(flags.data ?? process.env.PONTON_DATA ?? join(homedir(), '.ponton')),
     executor,
     concurrency: Number(flags.concurrency ?? availableParallelism()),
     defaultImage: flags.image ?? process.env.PONTON_IMAGE ?? 'node:26',
@@ -224,10 +195,7 @@ async function serve() {
   console.log(
     `ponton listening on http://${host}:${server.port} (jobs run ${server.executor === 'docker' ? 'in Docker' : 'on this host'})`,
   )
-  if (!TOKEN)
-    console.log(
-      'PONTON_TOKEN is not set: the API is open to anything that can reach this address.',
-    )
+  if (!TOKEN) console.log('PONTON_TOKEN is not set: the API is open to anything that can reach this address.')
   let closing = false
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, async () => {
@@ -242,9 +210,7 @@ async function serve() {
 
 async function repoCommand([action, name, url]: string[]) {
   if (action === 'add') {
-    const location = existsSync(need(url, 'git-url-or-path'))
-      ? resolve(url)
-      : url
+    const location = existsSync(need(url, 'git-url-or-path')) ? resolve(url) : url
     await api('POST', '/api/repos', {
       name: need(name, 'name'),
       url: location,
@@ -253,13 +219,7 @@ async function repoCommand([action, name, url]: string[]) {
     console.log(`Added ${name} -> ${location}`)
   } else if (action === 'ls' || action === undefined) {
     const repos = await api<any[]>('GET', '/api/repos')
-    table(
-      repos.map((r) => [
-        r.name,
-        r.url,
-        r.hasWebhookSecret ? '(webhook secret set)' : '',
-      ]),
-    )
+    table(repos.map((r) => [r.name, r.url, r.hasWebhookSecret ? '(webhook secret set)' : '']))
   } else if (action === 'rm') {
     await api('DELETE', `/api/repos/${enc(need(name, 'name'))}`)
     console.log(`Removed ${name}`)
@@ -319,9 +279,7 @@ async function runs([repo]: string[]) {
 async function logs([jobId]: string[]) {
   need(jobId, 'job-id')
   if (!flags.follow) {
-    process.stdout.write(
-      await (await request('GET', `/api/jobs/${jobId}/logs`)).text(),
-    )
+    process.stdout.write(await (await request('GET', `/api/jobs/${jobId}/logs`)).text())
     return
   }
   const end = await followLogs(jobId)
@@ -347,14 +305,11 @@ async function runLocal(names: string[]) {
     fail('no .ponton/ directory here')
   }
   const files = readdirSync(dir, { withFileTypes: true })
-    .filter(
-      (f) => f.isFile() && JOB_FILE.test(f.name) && !/\.d\.m?ts$/.test(f.name),
-    )
+    .filter((f) => f.isFile() && JOB_FILE.test(f.name) && !/\.d\.m?ts$/.test(f.name))
     .map((f) => f.name)
     .filter((f) => !names.length || names.includes(jobName(f).name))
     .sort()
-  const read = (f: string) =>
-    existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null
+  const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null)
   if (flags.list) {
     console.log(JSON.stringify(files.map((f) => jobName(f).name)))
     return
@@ -405,36 +360,25 @@ async function runLocal(names: string[]) {
       branch,
     }
     const { PONTON_API_URL, PONTON_JOB_TOKEN, ...env } = process.env
-    const child = spawn(
-      process.execPath,
-      ['--disable-warning=ExperimentalWarning', entry, join(dir, file)],
-      {
-        stdio: 'inherit',
-        env: {
-          ...env,
-          ...config.env,
-          CI: 'true',
-          PONTON_REPO: repo,
-          PONTON_BRANCH: branch.name,
-          PONTON_SHA: branch.sha,
-          PONTON_JOB_NAME: name,
-          PONTON_JOB_LABEL: title,
-          PONTON_CONTEXT: JSON.stringify(context),
-        },
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', entry, join(dir, file)], {
+      stdio: 'inherit',
+      env: {
+        ...env,
+        ...config.env,
+        CI: 'true',
+        PONTON_REPO: repo,
+        PONTON_BRANCH: branch.name,
+        PONTON_SHA: branch.sha,
+        PONTON_JOB_NAME: name,
+        PONTON_JOB_LABEL: title,
+        PONTON_CONTEXT: JSON.stringify(context),
       },
-    )
-    const code = await new Promise<number>((done) =>
-      child.on('close', (c) => done(c ?? 1)),
-    )
-    console.log(
-      code === 0 ? `✓ ${name} passed` : `✗ ${name} failed (exit code ${code})`,
-    )
+    })
+    const code = await new Promise<number>((done) => child.on('close', (c) => done(c ?? 1)))
+    console.log(code === 0 ? `✓ ${name} passed` : `✗ ${name} failed (exit code ${code})`)
     if (code !== 0) {
       failed++
-      if (actions)
-        console.log(
-          `::error title=${title} failed::${name} exited with code ${code}`,
-        )
+      if (actions) console.log(`::error title=${title} failed::${name} exited with code ${code}`)
     }
   }
   if (failed) process.exit(1)
@@ -466,12 +410,7 @@ switch (command) {
     printRun(await api('GET', `/api/runs/${need(args[0], 'run-id')}`))
     break
   case 'branch':
-    printRun(
-      await api(
-        'GET',
-        `/api/repos/${enc(need(args[0], 'repo'))}/branches/${enc(need(args[1], 'branch'))}`,
-      ),
-    )
+    printRun(await api('GET', `/api/repos/${enc(need(args[0], 'repo'))}/branches/${enc(need(args[1], 'branch'))}`))
     break
   case 'logs':
     await logs(args)

@@ -10,6 +10,4 @@ export type Task = (ctx: JobContext) => unknown | Promise<unknown>
 
 export type Job = Task | Task[]
 
-export const context: JobContext = JSON.parse(
-  process.env.PONTON_CONTEXT ?? '{}',
-)
+export const context: JobContext = JSON.parse(process.env.PONTON_CONTEXT ?? '{}')

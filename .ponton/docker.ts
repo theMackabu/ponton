@@ -16,10 +16,7 @@ if (docker.exitCode !== 0) {
 
 await run('docker pull --quiet node:26', { label: 'Pull image' })
 
-await run(
-  'node --test --test-reporter=spec --test-timeout=120000 test/e2e.test.ts',
-  {
-    label: 'End-to-end in containers',
-    env: { PONTON_TEST_EXECUTOR: 'docker' },
-  },
-)
+await run('node --test --test-reporter=spec --test-timeout=120000 test/e2e.test.ts', {
+  label: 'End-to-end in containers',
+  env: { PONTON_TEST_EXECUTOR: 'docker' },
+})
