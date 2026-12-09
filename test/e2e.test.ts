@@ -94,7 +94,7 @@ before(async () => {
     dataDir: join(root, 'data'),
     executor,
     concurrency: 4,
-    defaultImage: 'node:24',
+    defaultImage: 'node:26',
   });
   base = `http://127.0.0.1:${server.port}`;
   assert.equal((await api('POST', '/api/repos', { name: 'demo', url: repoDir })).status, 200);

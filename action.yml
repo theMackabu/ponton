@@ -16,7 +16,7 @@ inputs:
   node-version:
     description: Node version to install. Must be 24 or newer.
     required: false
-    default: '24'
+    default: '26'
 outputs:
   jobs:
     description: JSON array of the job names found in .ponton/, for use as a matrix.

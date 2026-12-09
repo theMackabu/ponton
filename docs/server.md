@@ -19,7 +19,7 @@ ponton logs 1 -f
 | `--data` | `PONTON_DATA` | `~/.ponton` | Directory for SQLite DB, git mirrors, and job checkouts. |
 | `--executor` | `PONTON_EXECUTOR` | `docker` | `docker` or `host`. |
 | `--concurrency` | — | CPU count | Maximum number of jobs running at once. |
-| `--image` | `PONTON_IMAGE` | `node:24` | Default base image for Docker jobs. |
+| `--image` | `PONTON_IMAGE` | `node:26` | Default base image for Docker jobs. |
 
 ## Authentication and networking
 

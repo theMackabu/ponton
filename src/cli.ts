@@ -11,7 +11,7 @@ const USAGE = `ponton — a small push-triggered CI server
 
 Server
   ponton serve [--port 7878] [--host 127.0.0.1] [--data ~/.ponton]
-           [--executor docker|host] [--concurrency N] [--image node:24]
+           [--executor docker|host] [--concurrency N] [--image node:26]
 
 Repos
   ponton repo add <name> <git-url-or-path> [--webhook-secret S]
@@ -174,7 +174,7 @@ async function serve() {
     dataDir: resolve(flags.data ?? process.env.PONTON_DATA ?? join(homedir(), '.ponton')),
     executor,
     concurrency: Number(flags.concurrency ?? availableParallelism()),
-    defaultImage: flags.image ?? process.env.PONTON_IMAGE ?? 'node:24',
+    defaultImage: flags.image ?? process.env.PONTON_IMAGE ?? 'node:26',
     token: TOKEN,
     jobApiUrl: process.env.PONTON_JOB_API_URL,
   }).catch((err) => fail(err.message));

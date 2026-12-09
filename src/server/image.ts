@@ -61,7 +61,7 @@ async function wrap(base: string, tag: string, onLine: Log): Promise<void> {
     [
       'build', '--progress=plain', '--provenance=false', '-t', tag,
       '--build-arg', `BASE=${base}`,
-      '--build-arg', `NODE=${musl ? 'node:24-alpine' : 'node:24-slim'}`,
+      '--build-arg', `NODE=${musl ? 'node:26-alpine' : 'node:26-slim'}`,
       '--build-arg', `RUN_AS=${user || 'root'}`,
       JOB_DIR,
     ],

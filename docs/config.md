@@ -7,7 +7,7 @@ Optional per-job configuration lives in `.ponton/<job>.config.json` and merges o
   "extends": "big.config.json",
   "label": "Type checking",
   "size": "medium",
-  "image": "node:24-alpine",
+  "image": "node:26-alpine",
   "env": { "FOO": "bar" },
   "timeout": 30
 }
@@ -18,7 +18,7 @@ Optional per-job configuration lives in `.ponton/<job>.config.json` and merges o
 | `extends` | — | Another JSON config file directly in `.ponton/` to inherit from. `env` objects are shallow-merged. |
 | `label` | Derived from filename | Display name for the job. |
 | `size` | `micro` | Named preset or `{ "cores": number, "memory_mb"?: number }`. |
-| `image` | `node:24` | Any container image with a shell (glibc or Alpine/musl). Overridden by `dockerfile` if set. |
+| `image` | `node:26` | Any container image with a shell (glibc or Alpine/musl). Overridden by `dockerfile` if set. |
 | `dockerfile` | — | Path inside the repo to a Dockerfile, built with the repo root as context and used instead of `image`. |
 | `env` | `{}` | Static environment variables passed to the job. |
 | `timeout` | `60` | Job timeout in minutes. |

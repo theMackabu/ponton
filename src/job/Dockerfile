@@ -1,12 +1,16 @@
 ARG BASE
-ARG NODE=node:24-slim
+ARG NODE=node:26-slim
 FROM ${NODE} AS node
+RUN mkdir /deps && ldd /usr/local/bin/node | awk '/libatomic/ { print $3 }' | xargs -r -I{} cp -L {} /deps/
 
 FROM ${BASE}
 ARG RUN_AS=root
 USER root
-RUN if [ -f /etc/alpine-release ]; then apk add --no-cache bash libstdc++; fi
 COPY --from=node /usr/local/bin/node /opt/ponton/bin/node
+COPY --from=node /deps/ /opt/ponton/lib/
+RUN if [ -f /etc/alpine-release ]; then apk add --no-cache bash libstdc++; fi; \
+    /opt/ponton/bin/node -v >/dev/null 2>&1 || cp /opt/ponton/lib/* /usr/lib/; \
+    /opt/ponton/bin/node -v
 COPY entry.ts package.json /opt/ponton/job/
 COPY sdk /opt/ponton/job/sdk
 USER ${RUN_AS}
