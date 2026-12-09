@@ -1,45 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+
 import { normalizeSize, resolveConfig } from '../packages/server/config.ts'
 
 const files = (map: Record<string, unknown>) => (file: string) => (file in map ? JSON.stringify(map[file]) : null)
 
 test('custom sizes snap to valid cores and clamp memory per core', () => {
-  assert.deepEqual(normalizeSize({ cores: 3, memory_mb: 100 }), {
-    cores: 2,
-    memoryMb: 4096,
-  })
-  assert.deepEqual(normalizeSize({ cores: 2, memory_mb: 999999 }), {
-    cores: 2,
-    memoryMb: 16384,
-  })
-  assert.deepEqual(normalizeSize({ cores: 64, memory_mb: 40000 }), {
-    cores: 16,
-    memoryMb: 40000,
-  })
+  assert.deepEqual(normalizeSize({ cores: 3, memory_mb: 100 }), { cores: 2, memoryMb: 4096 })
+  assert.deepEqual(normalizeSize({ cores: 2, memory_mb: 999999 }), { cores: 2, memoryMb: 16384 })
+  assert.deepEqual(normalizeSize({ cores: 64, memory_mb: 40000 }), { cores: 16, memoryMb: 40000 })
   assert.throws(() => normalizeSize('huge'), /unknown size/)
-})
-
-test('job config merges over base and the extends chain, env key by key', () => {
-  const config = resolveConfig(
-    'build',
-    files({
-      'base.config.json': {
-        env: { A: 'base', B: 'base' },
-        image: 'base-image',
-      },
-      'big.config.json': { size: 'large', env: { B: 'big', C: 'big' } },
-      'build.config.json': {
-        extends: 'big.config.json',
-        env: { C: 'build' },
-        label: 'Build it',
-      },
-    }),
-  )
-  assert.equal(config.label, 'Build it')
-  assert.equal(config.image, 'base-image')
-  assert.equal(config.cores, 4)
-  assert.deepEqual(config.env, { A: 'base', B: 'big', C: 'build' })
 })
 
 test('a job without config gets the defaults', () => {
@@ -52,17 +22,6 @@ test('a job without config gets the defaults', () => {
     env: {},
     timeout: 60,
   })
-})
-
-test('broken configs are rejected with a reason', () => {
-  assert.throws(() => resolveConfig('a', files({ 'a.config.json': { extends: 'a.config.json' } })), /cycle/)
-  assert.throws(() => resolveConfig('a', files({ 'a.config.json': { extends: 'missing.json' } })), /does not exist/)
-  assert.throws(() => resolveConfig('a', files({ 'a.config.json': { extends: '../x.json' } })), /directly in \.ponton/)
-  assert.throws(() => resolveConfig('a', (f) => (f === 'a.config.json' ? '{nope' : null)), /a\.config\.json/)
-  assert.throws(
-    () => resolveConfig('a', files({ 'a.config.json': { dockerfile: '../Dockerfile' } })),
-    /inside the repo/,
-  )
 })
 
 test('config.json holds defaults, presets and per-job settings in one file', () => {
@@ -90,40 +49,41 @@ test('config.json holds defaults, presets and per-job settings in one file', () 
   assert.equal(resolveConfig('unlisted', read).timeout, 10)
 })
 
-test('a per-job file overrides config.json, and either can extend the other', () => {
+test('a job can keep its settings in its own file and still use defaults and presets', () => {
   const config = resolveConfig(
     'build',
     files({
-      'config.json': {
-        presets: { big: { size: 'large' } },
-        jobs: { build: { label: 'From config.json', timeout: 5 } },
-      },
-      'build.config.json': { extends: 'big', label: 'From build.config.json' },
+      'config.json': { defaults: { timeout: 5 }, presets: { big: { size: 'large' } } },
+      'build.config.json': { extends: 'big', label: 'From its own file' },
     }),
   )
-  assert.equal(config.label, 'From build.config.json')
+  assert.equal(config.label, 'From its own file')
   assert.equal(config.timeout, 5)
   assert.equal(config.cores, 4)
 })
 
-test('mistakes in config.json are rejected with a reason', () => {
+test('a job configured in both places is rejected', () => {
+  const read = files({ 'config.json': { jobs: { build: { label: 'a' } } }, 'build.config.json': { label: 'b' } })
+  assert.throws(() => resolveConfig('build', read), /configured in both config\.json and build\.config\.json/)
+})
+
+test('mistakes in config are rejected with a reason', () => {
   assert.throws(() => resolveConfig('a', files({ 'config.json': { label: 'top level' } })), /unknown key "label"/)
   assert.throws(
     () => resolveConfig('a', files({ 'config.json': { jobs: { a: { extends: 'nope' } } } })),
     /not a preset or job/,
   )
   assert.throws(
-    () =>
-      resolveConfig(
-        'a',
-        files({
-          'config.json': { jobs: { a: { extends: 'b' }, b: { extends: 'a' } } },
-        }),
-      ),
+    () => resolveConfig('a', files({ 'config.json': { jobs: { a: { extends: 'b' }, b: { extends: 'a' } } } })),
     /cycle/,
   )
   assert.throws(
     () => resolveConfig('a', files({ 'config.json': { jobs: { a: 'large' } } })),
     /jobs\.a must be an object/,
+  )
+  assert.throws(() => resolveConfig('a', (f) => (f === 'a.config.json' ? '{nope' : null)), /a\.config\.json/)
+  assert.throws(
+    () => resolveConfig('a', files({ 'a.config.json': { dockerfile: '../Dockerfile' } })),
+    /inside the repo/,
   )
 })

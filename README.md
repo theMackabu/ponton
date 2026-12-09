@@ -5,7 +5,7 @@ Scriptable, push-triggered CI server with zero runtime dependencies. Jobs are Ty
 With Node.js 24+, git, and Docker (optional with `--executor host`) installed, link the CLI from the checkout and run a repo's jobs locally:
 
 ```sh
-npm link
+ant add -g "ponton@link:../../Developer/ponton"   # path to this checkout, relative to ~/.ant/pkg
 ponton run
 ```
 

@@ -10,18 +10,18 @@ steps:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 ```
 
-By default, every job file runs sequentially on one runner. See [examples/github-workflow.yml](examples/github-workflow.yml) to fan jobs out in parallel across separate runners using the `jobs` output as a matrix.
+By default, every job file runs sequentially on one runner. See [examples/github-workflow.yml](examples/github-workflow.yml) to fan jobs out in parallel across separate runners using the `matrix` output as a matrix.
 
 ## Inputs and outputs
 
 | Input          | Default | Description                                                               |
 | -------------- | ------- | ------------------------------------------------------------------------- |
 | `job`          | `""`    | Name of one job to run (filename without extension). Empty runs all jobs. |
-| `list-only`    | `false` | Populate only the `jobs` output without running any jobs.                 |
+| `list-only`    | `false` | Set only the `matrix` output without running any jobs.                    |
 | `store`        | `true`  | Persist `store` between workflow runs with `actions/cache`.               |
 | `node-version` | `26`    | Node.js version to install via `actions/setup-node` (must be 24+).        |
 
-The action sets two outputs: `jobs`, a JSON array of discovered job names, and `matrix`, a JSON array of `{ job, label }` objects for a matrix `include`, so each matrix job can be named by its label.
+The action sets one output, `matrix`: a JSON array of `{ job, label }` objects for a matrix `include`, so each matrix job can be named by its label.
 
 ## SDK and config behavior
 

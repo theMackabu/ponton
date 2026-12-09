@@ -48,11 +48,12 @@ The file is the job: it runs from top to bottom with top-level `await`, and the 
     name: string
     sha: string
   }
+  defaultBranch: string
 }
 ```
 
-- A job fails if it throws. `stop(code)` ends the job immediately with that exit code (`stop()` ends it successfully), after pending annotations and gauges are sent.
-- A file may instead default-export a function, or an array of functions that run sequentially. Each receives the context as its argument, and returning a non-zero number fails the job with that exit code.
+- A job fails if it throws. `fail(message)` fails it with just that message and no stack trace. `stop(code)` ends the job immediately with that exit code (`stop()` ends it successfully), after pending annotations and gauges are sent.
+- A job file has no exports. A file that default-exports a function is rejected with an error telling you to move its body to the top level.
 - On the server, jobs in a run execute in parallel in separate checkouts. Pushing to a branch cancels any run still in flight for that branch.
 
 ## Running locally
@@ -62,7 +63,7 @@ Run jobs against the current working tree without a server:
 ```sh
 ponton run              # run all jobs sequentially
 ponton run checks lint  # run specific jobs by name
-ponton run --list       # print discovered job names as JSON
+ponton run --matrix     # print discovered jobs as JSON: [{ job, label }]
 ```
 
 Local runs print gauges and annotations to stdout and persist `store` to a JSON file in the system temp directory (overridable via `PONTON_LOCAL_STORE`).

@@ -25,7 +25,9 @@ Attaches metadata to the run. At least one of `label`, `description`, or `href` 
 - With `href` (no `filename`): recorded as a `link`.
 - With neither: recorded as an `attachment`.
 
-Also accepts `color` and `icon` (see [Colors and icons](#colors-and-icons)).
+`level` is `'notice'` (the default), `'warning'`, or `'error'`. It says how serious the annotation is; on GitHub Actions it decides whether a code annotation shows as a notice, warning, or error.
+
+Also accepts `color` and `icon` (see [Colors and icons](#colors-and-icons)), which only affect how it is drawn.
 
 ## `new Gauge(name, props?)`
 
@@ -59,13 +61,13 @@ await new Gauge('Bundle size', { type: 'bytes' }).track({ value: 412_000, max: 5
 | `label`, `description`  | Short text shown with the gauge, and a longer explanation.                                             |
 | `href`, `color`, `icon` | A link, and how to draw it.                                                                            |
 
-`gauge.track(props)` is `update` plus memory: it reads the gauge's last value from the [`store`](#store), reports it as `previous`, and saves the new value for the next run.
+`gauge.track(props)` is `update` plus memory: it reads the gauge's last value from the [`store`](#store), reports it as `previous`, and saves the new value for the next run. Values are remembered per branch; a branch with no earlier value compares against the default branch.
 
 `annotate()` and `gauge.update()` do not need to be awaited; the runner flushes pending requests before the job exits. `gauge.track()` reads the store, so await it.
 
 ## Colors and icons
 
-`color` takes one of `red`, `orange`, `yellow`, `green`, `blue`, `purple`, or `gray` (also exported as the `Colors` list). On a code annotation, `red` is an error, `orange` and `yellow` are warnings, and anything else is a notice.
+`color` takes one of `red`, `orange`, `yellow`, `green`, `blue`, `purple`, or `gray` (also exported as the `Colors` list).
 
 `icon` takes a name from the exported `Icons` object:
 
@@ -81,7 +83,7 @@ Both are stored as plain strings and returned by the API as given, so other valu
 
 ## `store`
 
-Per-repo JSON key/value store persisted across runs (also exported as `Store`):
+Per-repo JSON key/value store persisted across runs:
 
 - `await store.get<T>(key)`: returns the stored value or `null`.
 - `await store.set(key, value)`: stores any JSON-serializable value.
@@ -89,12 +91,16 @@ Per-repo JSON key/value store persisted across runs (also exported as `Store`):
 
 ## `context`
 
-The job's `JobContext`: `{ id, name, repo, run: { id }, branch: { name, sha } }`.
+The job's `JobContext`: `{ id, name, repo, run: { id }, branch: { name, sha }, defaultBranch }`.
 
 ## `stop(code?)`
 
 Ends the job immediately with the given exit code (default `0`, a pass). Commands still running are killed and pending annotations and gauge updates are sent first. It works by throwing, so code after it does not run; do not call it inside a `try` block that would catch it.
 
-TypeScript types `Job`, `Task`, `JobContext`, `RunOptions`, `RunResult`, `Annotation`, `GaugeProps`, `GaugeType`, `GaugeState`, `Color`, and `Icon` are also exported from `'ponton'`.
+## `fail(message)`
+
+Fails the job with a message. Unlike throwing an ordinary error, the log shows only the message, without a stack trace; use it for expected failures such as a check that did not pass. `Failure` is the error class it throws.
+
+TypeScript types `JobContext`, `RunOptions`, `RunResult`, `Annotation`, `Level`, `GaugeProps`, `GaugeType`, `GaugeState`, `GaugeDisplay`, `Color`, and `Icon` are also exported from `'ponton'`.
 
 [Writing jobs](jobs.md) · [Recipes](recipes.md) · [GitHub Actions](github-actions.md) · [SDK exports](../packages/sdk/index.ts) · [Step runner](../packages/sdk/run.ts)

@@ -4,24 +4,24 @@ All JSON endpoints accept and return `application/json` (5 MB max request body).
 
 ## Endpoints
 
-| Endpoint                                | Description                                                                                                                                           |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`                           | Health check (`{ "ok": true }`). Unauthenticated.                                                                                                     |
-| `GET /api/repos`                        | List registered repos and whether a webhook secret is set.                                                                                            |
-| `POST /api/repos`                       | Register or update a repo (`{ name, url, webhookSecret? }`).                                                                                          |
-| `DELETE /api/repos/:repo`               | Delete a repo along with its secrets, store entries, and git mirror.                                                                                  |
-| `GET /api/repos/:repo/secrets`          | List secret key names (values are never returned).                                                                                                    |
-| `PUT /api/repos/:repo/secrets/:key`     | Set a secret (`{ value }`).                                                                                                                           |
-| `DELETE /api/repos/:repo/secrets/:key`  | Delete a secret.                                                                                                                                      |
-| `POST /api/repos/:repo/runs`            | Trigger a run (`{ branch, sha? }`).                                                                                                                   |
-| `GET /api/repos/:repo/branches`         | Latest run summary per branch.                                                                                                                        |
-| `GET /api/repos/:repo/branches/:branch` | Full view of the latest run on a branch.                                                                                                              |
-| `GET /api/runs?repo=&branch=&limit=`    | List runs (default limit 30, max 500).                                                                                                                |
-| `GET /api/runs/:id`                     | Full run view including `jobs` (with `steps`), `gauges` (`type`, `value`, `unit`, `max`, `previous`, `state`, and display fields), and `annotations`. |
-| `POST /api/runs/:id/cancel`             | Cancel queued and running jobs in a run.                                                                                                              |
-| `GET /api/jobs/:id`                     | Single job with its resolved config and steps.                                                                                                        |
-| `GET /api/jobs/:id/logs`                | Job logs (plain text, JSON, or SSE stream).                                                                                                           |
-| `POST /hooks/push/:repo`                | Push webhook receiver.                                                                                                                                |
+| Endpoint                                | Description                                                                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`                           | Health check (`{ "ok": true }`). Unauthenticated.                                                                                                                                        |
+| `GET /api/repos`                        | List registered repos and whether a webhook secret is set.                                                                                                                               |
+| `POST /api/repos`                       | Register or update a repo (`{ name, url, webhookSecret? }`).                                                                                                                             |
+| `DELETE /api/repos/:repo`               | Delete a repo along with its secrets, store entries, and git mirror.                                                                                                                     |
+| `GET /api/repos/:repo/secrets`          | List secret key names (values are never returned).                                                                                                                                       |
+| `PUT /api/repos/:repo/secrets/:key`     | Set a secret (`{ value }`).                                                                                                                                                              |
+| `DELETE /api/repos/:repo/secrets/:key`  | Delete a secret.                                                                                                                                                                         |
+| `POST /api/repos/:repo/runs`            | Trigger a run (`{ branch, sha? }`).                                                                                                                                                      |
+| `GET /api/repos/:repo/branches`         | Latest run summary per branch.                                                                                                                                                           |
+| `GET /api/repos/:repo/branches/:branch` | Full view of the latest run on a branch.                                                                                                                                                 |
+| `GET /api/runs?repo=&branch=&limit=`    | List runs (default limit 30, max 500).                                                                                                                                                   |
+| `GET /api/runs/:id`                     | Full run view including `jobs` (with `steps`), `gauges` (`type`, `value`, `unit`, `max`, `previous`, `state`, and display fields), and `annotations` (each with a `kind` and a `level`). |
+| `POST /api/runs/:id/cancel`             | Cancel queued and running jobs in a run.                                                                                                                                                 |
+| `GET /api/jobs/:id`                     | Single job with its resolved config and steps.                                                                                                                                           |
+| `GET /api/jobs/:id/logs`                | Job logs (plain text, JSON, or SSE stream).                                                                                                                                              |
+| `POST /hooks/push/:repo`                | Push webhook receiver.                                                                                                                                                                   |
 
 ## Streaming logs
 

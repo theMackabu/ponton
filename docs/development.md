@@ -25,15 +25,15 @@ Ponton tests itself with Ponton: `.ponton/` contains its own jobs (`test.ts`, `t
 
 ## Layout
 
-| Path                | Role                                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `packages/ponton/`  | The `ponton` CLI: server commands, API client, and `ponton run`                                             |
-| `packages/server/`  | HTTP server, SQLite wrapper, scheduler, git mirror, Docker/host executors, image builder, and `migrations/` |
-| `packages/sdk/`     | What jobs import as `'ponton'`                                                                              |
-| `packages/recipes/` | What jobs import as `'ponton/recipes'`                                                                      |
-| `packages/runner/`  | The job entry loader and the Dockerfile that wraps job images with it, the SDK, and the recipes             |
-| `.ponton/`          | Ponton's own CI jobs                                                                                        |
-| `test/`             | Unit tests for config resolution, gauge formatting, and recipe parsers, and end-to-end server/job tests     |
+| Path                | Role                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ponton/`  | The `ponton` CLI: `cli.ts` dispatches to `commands/`, with the API client and output helpers beside it                                                  |
+| `packages/server/`  | Scheduler, SQLite wrapper, git mirror, Docker/host executors, image builder, secrets vault, `http/` (admin, webhook, and job routes), and `migrations/` |
+| `packages/sdk/`     | What jobs import as `'ponton'`; `backends/` holds the server, GitHub Actions, and console implementations                                               |
+| `packages/recipes/` | What jobs import as `'ponton/recipes'`                                                                                                                  |
+| `packages/runner/`  | The job entry loader and the Dockerfile that wraps job images with it, the SDK, and the recipes                                                         |
+| `.ponton/`          | Ponton's own CI jobs                                                                                                                                    |
+| `test/`             | Unit tests for config resolution, gauge formatting, and recipe parsers, and end-to-end server/job tests                                                 |
 
 The packages import each other by relative path, and the root `package.json` holds the only dependencies, so there is still no build or link step.
 

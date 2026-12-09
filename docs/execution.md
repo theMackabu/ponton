@@ -15,7 +15,7 @@ Before running a container, Ponton prepares a wrapped image (`ponton-job:<hash>`
 1. If `dockerfile` is set in job config, `docker build` builds it with the repo root as build context into a temporary `ponton-base:job-<id>` image (removed after wrapping).
 2. Otherwise, the configured `image` (default `node:26`) is used and pulled if not present locally.
 3. Ponton detects whether the base image is glibc or musl/Alpine, copies the matching Node 26 binary (`node:26-slim` or `node:26-alpine`) into `/opt/ponton/bin/node`, installs `bash` and `libstdc++` on Alpine, copies the runner and SDK into `/opt/ponton/job/`, and preserves the base image's `USER`.
-4. The wrapped image is cached as `ponton-job:<hash>` (keyed by the runner files and base image ID), so subsequent jobs on the same base skip rebuilding. Run `docker image prune -a` to clear old cached images.
+4. The wrapped image is cached as `ponton-job:<hash>` (keyed by the runner files and base image ID), so subsequent jobs on the same base skip rebuilding. Images that no run has used within the retention period are removed automatically (see [retention](server.md#storage-and-recovery)).
 
 Base images do not need Node preinstalled; any image with a shell works (`bash` is required by `run()`, and installed automatically on Alpine).
 

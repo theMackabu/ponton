@@ -19,17 +19,17 @@ Configuration is optional and lives in one file, `.ponton/config.json`:
 - `jobs.<name>` applies to the job in `.ponton/<name>.ts`. Jobs that are not listed just get the defaults.
 - `presets` are named settings that jobs pull in with `extends`.
 
-A job can also keep its settings next to it in `.ponton/<job>.config.json`, with shared settings in `.ponton/base.config.json`. Both styles can be mixed. Settings are merged in this order, later ones winning: `base.config.json`, `defaults`, `jobs.<name>`, `<job>.config.json`. `env` objects are merged key by key.
+A job can instead keep its settings in its own file, `.ponton/<job>.config.json`, which takes the same fields. That file still inherits `defaults` and can `extends` a preset. A job is configured in one place or the other: having both a `jobs.<name>` entry and a `<job>.config.json` is an error.
 
-| Field        | Default               | Description                                                                                                                                         |
-| ------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extends`    | —                     | Settings to inherit: the name of a preset or another job in `config.json`, or a JSON config file directly in `.ponton/` (a name ending in `.json`). |
-| `label`      | Derived from filename | Display name for the job.                                                                                                                           |
-| `size`       | `micro`               | Named preset or `{ "cores": number, "memory_mb"?: number }`.                                                                                        |
-| `image`      | `node:26`             | Any container image with a shell (glibc or Alpine/musl). Overridden by `dockerfile` if set.                                                         |
-| `dockerfile` | —                     | Path inside the repo to a Dockerfile, built with the repo root as context and used instead of `image`.                                              |
-| `env`        | `{}`                  | Static environment variables passed to the job.                                                                                                     |
-| `timeout`    | `60`                  | Job timeout in minutes.                                                                                                                             |
+| Field        | Default               | Description                                                                                                              |
+| ------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `extends`    | —                     | The name of a preset, or of another job, in `config.json` to inherit settings from. `env` objects are merged key by key. |
+| `label`      | Derived from filename | Display name for the job.                                                                                                |
+| `size`       | `micro`               | Named preset or `{ "cores": number, "memory_mb"?: number }`.                                                             |
+| `image`      | `node:26`             | Any container image with a shell (glibc or Alpine/musl). Overridden by `dockerfile` if set.                              |
+| `dockerfile` | —                     | Path inside the repo to a Dockerfile, built with the repo root as context and used instead of `image`.                   |
+| `env`        | `{}`                  | Static environment variables passed to the job.                                                                          |
+| `timeout`    | `60`                  | Job timeout in minutes.                                                                                                  |
 
 ## Sizes
 

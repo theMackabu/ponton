@@ -12,14 +12,15 @@ ponton logs 1 -f
 
 ## Server flags
 
-| Flag            | Env var           | Default     | Description                                              |
-| --------------- | ----------------- | ----------- | -------------------------------------------------------- |
-| `--port`        | `PORT`            | `7878`      | HTTP listen port.                                        |
-| `--host`        | —                 | `127.0.0.1` | Bind address.                                            |
-| `--data`        | `PONTON_DATA`     | `~/.ponton` | Directory for SQLite DB, git mirrors, and job checkouts. |
-| `--executor`    | `PONTON_EXECUTOR` | `docker`    | `docker` or `host`.                                      |
-| `--concurrency` | —                 | CPU count   | Maximum number of jobs running at once.                  |
-| `--image`       | `PONTON_IMAGE`    | `node:26`   | Default base image for Docker jobs.                      |
+| Flag            | Env var            | Default     | Description                                                             |
+| --------------- | ------------------ | ----------- | ----------------------------------------------------------------------- |
+| `--port`        | `PORT`             | `7878`      | HTTP listen port.                                                       |
+| `--host`        | —                  | `127.0.0.1` | Bind address.                                                           |
+| `--data`        | `PONTON_DATA`      | `~/.ponton` | Directory for SQLite DB, git mirrors, and job checkouts.                |
+| `--executor`    | `PONTON_EXECUTOR`  | `docker`    | `docker` or `host`.                                                     |
+| `--concurrency` | —                  | CPU count   | Maximum number of jobs running at once.                                 |
+| `--image`       | `PONTON_IMAGE`     | `node:26`   | Default base image for Docker jobs.                                     |
+| `--retention`   | `PONTON_RETENTION` | `30`        | Days to keep finished runs and unused job images. `0` keeps everything. |
 
 ## Authentication and networking
 
@@ -62,6 +63,12 @@ chmod +x /path/to/myapp.git/hooks/post-receive
 
 ## Storage and recovery
 
-State lives in `<data>/ponton.db` (SQLite in WAL mode) alongside bare git mirrors in `<data>/mirrors/`. Secrets are stored unencrypted in the database. Any runs still `queued` or `running` when the server stops are marked `failed` on the next startup.
+State lives in `<data>/ponton.db` (SQLite in WAL mode) alongside bare git mirrors in `<data>/mirrors/`. Any runs still `queued` or `running` when the server stops are marked `failed` on the next startup.
+
+**Secrets** and webhook secrets are encrypted at rest with AES-256-GCM. The key is read from `PONTON_SECRET_KEY` if set; otherwise the server generates one on first start and keeps it in `<data>/secret.key`, readable only by its owner. Back that file up with the database: without the key, stored secrets cannot be read. Job tokens are stored only as hashes.
+
+**Retention.** Runs that finished more than `--retention` days ago are deleted along with their jobs, logs, steps, gauges, and annotations, and job images that no run has used in that time are removed from Docker. Pruning happens at startup and then hourly. `--retention 0` keeps everything.
+
+**Work directories.** Each job's checkout is removed when the job ends, including files a container created as root, and anything left by a crashed server is cleared at startup.
 
 [HTTP API](api.md) · [Execution](execution.md) · [CLI](../packages/ponton/cli.ts) · [Server](../packages/server/index.ts) · [Database](../packages/server/db.ts)
