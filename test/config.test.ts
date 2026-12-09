@@ -62,6 +62,24 @@ test('a job can keep its settings in its own file and still use defaults and pre
   assert.equal(config.cores, 4)
 })
 
+test('a job can extend a preset that shares its name', () => {
+  const presets = { lint: { size: 'large', timeout: 5 } }
+  const fromFile = resolveConfig('lint', files({ 'config.json': { presets }, 'lint.config.json': { extends: 'lint' } }))
+  assert.deepEqual([fromFile.cores, fromFile.timeout], [4, 5])
+
+  const fromShared = resolveConfig('lint', files({ 'config.json': { presets, jobs: { lint: { extends: 'lint' } } } }))
+  assert.deepEqual([fromShared.cores, fromShared.timeout], [4, 5])
+
+  assert.throws(
+    () =>
+      resolveConfig(
+        'lint',
+        files({ 'config.json': { presets: { lint: { extends: 'lint' } } }, 'lint.config.json': { extends: 'lint' } }),
+      ),
+    /cycle: lint\.config\.json -> presets\.lint -> presets\.lint/,
+  )
+})
+
 test('a job configured in both places is rejected', () => {
   const read = files({ 'config.json': { jobs: { build: { label: 'a' } } }, 'build.config.json': { label: 'b' } })
   assert.throws(() => resolveConfig('build', read), /configured in both config\.json and build\.config\.json/)

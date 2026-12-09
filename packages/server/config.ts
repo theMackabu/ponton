@@ -107,11 +107,13 @@ function expand(raw: Raw, origin: string, shared: Shared, seen: string[]): Raw {
   const { extends: parent, ...own } = raw
   if (parent === undefined) return own
   if (typeof parent !== 'string') throw new Error(`${origin}: "extends" must name a preset or job in ${SHARED_FILE}`)
+
+  const source = parent in shared.presets ? 'presets' : parent in shared.jobs ? 'jobs' : null
+  if (!source) throw new Error(`${origin} extends "${parent}", which is not a preset or job in ${SHARED_FILE}`)
+  const target = `${source}.${parent}`
   const chain = [...seen, origin]
-  if (chain.includes(parent)) throw new Error(`config "extends" cycle: ${[...chain, parent].join(' -> ')}`)
-  const entry = shared.presets[parent] ?? shared.jobs[parent]
-  if (!entry) throw new Error(`${origin} extends "${parent}", which is not a preset or job in ${SHARED_FILE}`)
-  return merge(expand(entry, parent, shared, chain), own)
+  if (chain.includes(target)) throw new Error(`config "extends" cycle: ${[...chain, target].join(' -> ')}`)
+  return merge(expand(shared[source][parent], target, shared, chain), own)
 }
 
 export function resolveConfig(job: string, read: Read): JobConfig {
@@ -122,7 +124,8 @@ export function resolveConfig(job: string, read: Read): JobConfig {
     throw new Error(`"${job}" is configured in both ${SHARED_FILE} and ${file}; use one`)
   }
   const own = text === null ? (shared.jobs[job] ?? {}) : parse(file, text)
-  const layers = [expand(shared.defaults, 'defaults', shared, []), expand(own, job, shared, [])]
+  const origin = text === null ? `jobs.${job}` : file
+  const layers = [expand(shared.defaults, 'defaults', shared, []), expand(own, origin, shared, [])]
   const raw = layers.reduce(merge)
 
   const env: Record<string, string> = {}
