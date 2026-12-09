@@ -17,4 +17,4 @@ ponton repo add myapp git@github.com:me/myapp.git
 ponton trigger myapp main --wait
 ```
 
-[Write a job](docs/jobs.md) · [SDK reference](docs/sdk.md) · [Configuration](docs/config.md) · [Server and CLI](docs/server.md) · [HTTP API](docs/api.md) · [GitHub Actions](docs/github-actions.md) · [All docs](docs/index.md)
+[Write a job](docs/jobs.md) · [SDK reference](docs/sdk.md) · [Recipes](docs/recipes.md) · [Configuration](docs/config.md) · [Server and CLI](docs/server.md) · [HTTP API](docs/api.md) · [GitHub Actions](docs/github-actions.md) · [All docs](docs/index.md)

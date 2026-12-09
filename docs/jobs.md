@@ -67,6 +67,6 @@ ponton run --list       # print discovered job names as JSON
 
 Local runs print gauges and annotations to stdout and persist `store` to a JSON file in the system temp directory (overridable via `PONTON_LOCAL_STORE`).
 
-See [.ponton/test.ts](../.ponton/test.ts), [.ponton/typecheck.ts](../.ponton/typecheck.ts), [.ponton/format.ts](../.ponton/format.ts), and [.ponton/docker.ts](../.ponton/docker.ts) for real examples from this repository.
+See [.ponton/test.ts](../.ponton/test.ts), [.ponton/typecheck.ts](../.ponton/typecheck.ts), [.ponton/format.ts](../.ponton/format.ts), and [.ponton/docker.ts](../.ponton/docker.ts) for real examples from this repository; all three are built from [recipes](recipes.md).
 
 [SDK reference](sdk.md) · [Configuration](config.md) · [Job runner](../src/job/entry.ts) · [CLI](../src/cli.ts)

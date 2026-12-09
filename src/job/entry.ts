@@ -14,9 +14,11 @@ if (process.env.PONTON_ENV_FILE) {
 }
 
 const sdkUrl = new URL('./sdk/index.ts', import.meta.url).href
+const recipesUrl = new URL('./recipes/index.ts', import.meta.url).href
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === 'ponton') return { url: sdkUrl, shortCircuit: true }
+    if (specifier === 'ponton/recipes') return { url: recipesUrl, shortCircuit: true }
     return nextResolve(specifier, context)
   },
 })

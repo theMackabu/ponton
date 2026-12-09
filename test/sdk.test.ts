@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { parseEslint, parseNodeTest, parseOxfmt, parsePrettier, parseTsc } from '../src/job/recipes/index.ts'
 import { describeGauge, formatGauge } from '../src/job/sdk/format.ts'
 
 test('gauges render their value by type', () => {
@@ -26,4 +27,82 @@ test('gauges show the change from the previous value and a ratio against max', (
   })
   assert.equal(formatGauge({ type: 'number', value: 30, max: 10 }).ratio, 1)
   assert.equal(formatGauge({ type: 'number', value: 30 }).ratio, null)
+})
+
+test('tsc output becomes one problem per error line', () => {
+  const output = [
+    "src/a.ts(3,7): error TS2322: Type 'string' is not assignable to type 'number'.",
+    '  some continuation line',
+    "\x1b[31msrc/dir/b.tsx(120,1): error TS1005: ';' expected.\x1b[0m",
+    'Found 2 errors.',
+  ].join('\n')
+  assert.deepEqual(parseTsc(output), [
+    { filename: 'src/a.ts', line: 3, code: 'TS2322', message: "Type 'string' is not assignable to type 'number'." },
+    { filename: 'src/dir/b.tsx', line: 120, code: 'TS1005', message: "';' expected." },
+  ])
+})
+
+test('eslint json becomes problems with repo-relative paths', () => {
+  const json = JSON.stringify([
+    {
+      filePath: '/repo/src/a.js',
+      messages: [
+        { ruleId: 'no-unused-vars', severity: 2, message: "'x' is defined but never used.", line: 4, endLine: 4 },
+        { ruleId: null, severity: 1, message: 'File ignored.' },
+      ],
+    },
+    { filePath: '/repo/src/clean.js', messages: [] },
+  ])
+  assert.deepEqual(parseEslint(json, '/repo'), [
+    {
+      filename: 'src/a.js',
+      line: 4,
+      endLine: 4,
+      rule: 'no-unused-vars',
+      message: "'x' is defined but never used.",
+      severity: 'error',
+    },
+    {
+      filename: 'src/a.js',
+      line: 1,
+      endLine: undefined,
+      rule: 'eslint',
+      message: 'File ignored.',
+      severity: 'warning',
+    },
+  ])
+})
+
+test('formatter output becomes the list of unformatted files', () => {
+  const prettier = [
+    'Checking formatting...',
+    '[warn] src/a.ts',
+    '[warn] docs/b.md',
+    '[warn] Code style issues found in 2 files. Run Prettier with --write to fix.',
+  ].join('\n')
+  assert.deepEqual(parsePrettier(prettier), ['src/a.ts', 'docs/b.md'])
+
+  const oxfmt = [
+    'Checking formatting...',
+    '',
+    '\x1b[38;2;244;191;117;1msrc/zz.ts\x1b[0m (0ms)',
+    '',
+    'Format issues found in above 1 files.',
+  ].join('\n')
+  assert.deepEqual(parseOxfmt(oxfmt), ['src/zz.ts'])
+})
+
+test('node test summaries are counted in spec and tap form', () => {
+  assert.deepEqual(parseNodeTest('ℹ tests 12\nℹ suites 0\nℹ pass 10\nℹ fail 1\nℹ skipped 1\n'), {
+    total: 12,
+    passed: 10,
+    failed: 1,
+    skipped: 1,
+  })
+  assert.deepEqual(parseNodeTest('# tests 3\n# pass 3\n# fail 0\n# skipped 0\n'), {
+    total: 3,
+    passed: 3,
+    failed: 0,
+    skipped: 0,
+  })
 })

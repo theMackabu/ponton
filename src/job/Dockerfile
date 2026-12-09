@@ -13,4 +13,5 @@ RUN if [ -f /etc/alpine-release ]; then apk add --no-cache bash libstdc++; fi; \
     /opt/ponton/bin/node -v
 COPY entry.ts package.json /opt/ponton/job/
 COPY sdk /opt/ponton/job/sdk
+COPY recipes /opt/ponton/job/recipes
 USER ${RUN_AS}

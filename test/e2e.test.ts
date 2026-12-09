@@ -52,6 +52,13 @@ const FILES: Record<string, string> = {
     export default [first, second];
   `,
   '.ponton/broken.ts': `export default async () => 3;\n`,
+  '.ponton/size.ts': `
+    import { Gauge, Icons } from 'ponton'
+    import { bundleSize } from 'ponton/recipes'
+
+    await bundleSize({ path: 'README.md', limit: 1000 })
+    new Gauge('Deploy', { type: 'status', icon: Icons.Rocket }).update({ state: 'pass', color: 'green' })
+  `,
   '.ponton/script.ts': `
     import { annotate, context, run, stop } from 'ponton';
 
@@ -148,6 +155,7 @@ test('a push runs every top-level job file and records what the jobs reported', 
       ['checks', 'All the checks', 'passed', 0],
       ['custom', 'Custom', 'passed', 0],
       ['script', 'Script', 'failed', 4],
+      ['size', 'Size', 'passed', 0],
     ],
   )
   assert.equal(run.status, 'failed')
@@ -164,9 +172,15 @@ test('a push runs every top-level job file and records what the jobs reported', 
   )
 
   assert.deepEqual(
-    run.gauges.map((g: any) => [g.name, g.value, g.label, g.description]),
-    [['Coverage', 0.87, '87%', 'line coverage']],
+    run.gauges.map((g: any) => [g.name, g.type, g.value, g.max, g.previous, g.state, g.icon, g.color]),
+    [
+      ['Bundle size', 'bytes', 6, 1000, null, null, 'scale', 'green'],
+      ['Coverage', 'percent', 0.87, null, null, null, null, null],
+      ['Deploy', 'status', null, null, null, 'pass', 'rocket', 'green'],
+    ],
   )
+  const coverage = run.gauges.find((g: any) => g.name === 'Coverage')
+  assert.deepEqual([coverage.label, coverage.description], ['87%', 'line coverage'])
   assert.deepEqual(run.annotations.map((a: any) => [a.kind, a.label, a.filename, a.line, a.href]).sort(), [
     ['attachment', 'From a script', null, null, null],
     ['attachment', 'Heads up', null, null, null],
@@ -222,6 +236,7 @@ test('the store persists between runs, and a signed webhook triggers one', async
   assert.equal(run.trigger, 'push')
   const checks = run.jobs.find((j: any) => j.name === 'checks')
   assert.match((await api('GET', `/api/jobs/${checks.id}/logs`)).body, /run number 2/)
+  assert.equal(run.gauges.find((g: any) => g.name === 'Bundle size').previous, 6)
 })
 
 test('a new push to a branch cancels the run it replaces, and follow streams logs to the end', async () => {
