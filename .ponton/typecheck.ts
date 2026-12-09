@@ -1,19 +1,13 @@
 import { annotate, run } from 'ponton'
+import { ant, install } from './util/ant.ts'
 
-const ant = `${process.env.HOME}/.ant/bin/ant`
-
-await run(`test -x ${ant} || curl -fsSL https://antjs.org/install | bash`, {
-  label: 'Find ant',
+await install()
+const { exitCode, output } = await run(`${ant} exec tsc --noEmit --pretty false`, {
+  label: 'Typecheck',
+  allowAnyCode: true,
 })
-await run(`${ant} install --frozen-lockfile`, { label: 'Install' })
-const { exitCode, output } = await run(
-  `${ant} exec tsc --noEmit --pretty false`,
-  { label: 'Typecheck', allowAnyCode: true },
-)
 
-const errors = [
-  ...output.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.+)$/gm),
-]
+const errors = [...output.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.+)$/gm)]
 for (const [, filename, line, code, message] of errors) {
   annotate({
     color: 'red',

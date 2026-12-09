@@ -30,7 +30,7 @@ jobs:
     name: ${{ matrix.label }}
     steps:
       - uses: actions/checkout@v7
-      - if: matrix.job == 'typecheck'
+      - if: matrix.job == 'typecheck' || matrix.job == 'format'
         uses: actions/cache@v6
         with:
           path: ~/.ant
