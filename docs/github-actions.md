@@ -14,12 +14,12 @@ By default, every job file runs sequentially on one runner. See [examples/github
 
 ## Inputs and outputs
 
-| Input | Default | Description |
-| --- | --- | --- |
-| `job` | `""` | Name of one job to run (filename without extension). Empty runs all jobs. |
-| `list-only` | `false` | Populate only the `jobs` output without running any jobs. |
-| `store` | `true` | Persist `store` between workflow runs with `actions/cache`. |
-| `node-version` | `26` | Node.js version to install via `actions/setup-node` (must be 24+). |
+| Input          | Default | Description                                                               |
+| -------------- | ------- | ------------------------------------------------------------------------- |
+| `job`          | `""`    | Name of one job to run (filename without extension). Empty runs all jobs. |
+| `list-only`    | `false` | Populate only the `jobs` output without running any jobs.                 |
+| `store`        | `true`  | Persist `store` between workflow runs with `actions/cache`.               |
+| `node-version` | `26`    | Node.js version to install via `actions/setup-node` (must be 24+).        |
 
 The action sets two outputs: `jobs`, a JSON array of discovered job names, and `matrix`, a JSON array of `{ job, label }` objects for a matrix `include`, so each matrix job can be named by its label.
 

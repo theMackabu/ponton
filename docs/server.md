@@ -12,14 +12,14 @@ ponton logs 1 -f
 
 ## Server flags
 
-| Flag | Env var | Default | Description |
-| --- | --- | --- | --- |
-| `--port` | `PORT` | `7878` | HTTP listen port. |
-| `--host` | — | `127.0.0.1` | Bind address. |
-| `--data` | `PONTON_DATA` | `~/.ponton` | Directory for SQLite DB, git mirrors, and job checkouts. |
-| `--executor` | `PONTON_EXECUTOR` | `docker` | `docker` or `host`. |
-| `--concurrency` | — | CPU count | Maximum number of jobs running at once. |
-| `--image` | `PONTON_IMAGE` | `node:26` | Default base image for Docker jobs. |
+| Flag            | Env var           | Default     | Description                                              |
+| --------------- | ----------------- | ----------- | -------------------------------------------------------- |
+| `--port`        | `PORT`            | `7878`      | HTTP listen port.                                        |
+| `--host`        | —                 | `127.0.0.1` | Bind address.                                            |
+| `--data`        | `PONTON_DATA`     | `~/.ponton` | Directory for SQLite DB, git mirrors, and job checkouts. |
+| `--executor`    | `PONTON_EXECUTOR` | `docker`    | `docker` or `host`.                                      |
+| `--concurrency` | —                 | CPU count   | Maximum number of jobs running at once.                  |
+| `--image`       | `PONTON_IMAGE`    | `node:26`   | Default base image for Docker jobs.                      |
 
 ## Authentication and networking
 

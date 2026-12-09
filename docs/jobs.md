@@ -4,25 +4,28 @@ Create a TypeScript or JavaScript file in `.ponton/`:
 
 ```ts
 // .ponton/checks.ts
-import { run, annotate, context, Gauge, store } from 'ponton';
+import { run, annotate, context, Gauge, store } from 'ponton'
 
-const bundle = new Gauge('Bundle size');
+const bundle = new Gauge('Bundle size')
 
-await run('npm ci');
-await run('npx tsc --noEmit', { label: 'Typecheck' });
+await run('npm ci')
+await run('npx tsc --noEmit', { label: 'Typecheck' })
 
-const { stdout } = await run('du -k dist | cut -f1', { pipe: false });
-const kb = Number(stdout);
-const prev = (await store.get<number>('bundle-kb')) ?? kb;
-const delta = kb - prev;
+const { stdout } = await run('du -k dist | cut -f1', { pipe: false })
+const kb = Number(stdout)
+const prev = (await store.get<number>('bundle-kb')) ?? kb
+const delta = kb - prev
 
-await store.set('bundle-kb', kb);
+await store.set('bundle-kb', kb)
 bundle.update({
   value: Math.min(kb / 500, 1),
   label: `${kb} kB (${delta >= 0 ? '+' : ''}${delta})`,
-});
+})
 
-annotate({ label: 'Preview', href: `https://${context.branch.name}.preview.example.com` });
+annotate({
+  label: 'Preview',
+  href: `https://${context.branch.name}.preview.example.com`,
+})
 ```
 
 The file is the job: it runs from top to bottom with top-level `await`, and the job passes when it reaches the end.
@@ -35,11 +38,16 @@ The file is the job: it runs from top to bottom with top-level `await`, and the 
 
 ```ts
 {
-  id: number;
-  name: string;
-  repo: string;
-  run: { id: number };
-  branch: { name: string; sha: string };
+  id: number
+  name: string
+  repo: string
+  run: {
+    id: number
+  }
+  branch: {
+    name: string
+    sha: string
+  }
 }
 ```
 

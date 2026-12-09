@@ -4,19 +4,19 @@ inputs:
   job:
     description: Name of one job to run (the filename without extension). Runs every job in order when empty.
     required: false
-    default: ''
+    default: ""
   list-only:
     description: Only set the `jobs` output, without running anything.
     required: false
-    default: 'false'
+    default: "false"
   store:
     description: Persist the key/value store between workflow runs with the Actions cache.
     required: false
-    default: 'true'
+    default: "true"
   node-version:
     description: Node version to install. Must be 24 or newer.
     required: false
-    default: '26'
+    default: "26"
 outputs:
   jobs:
     description: JSON array of the job names found in .ponton/, for use as a matrix.

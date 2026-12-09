@@ -1,13 +1,25 @@
-import { annotate, run, stop } from 'ponton';
+import { annotate, run, stop } from 'ponton'
 
-const docker = await run('docker info --format "{{.ServerVersion}}"', { label: 'Find Docker', allowAnyCode: true });
+const docker = await run('docker info --format "{{.ServerVersion}}"', {
+  label: 'Find Docker',
+  allowAnyCode: true,
+})
+
 if (docker.exitCode !== 0) {
-  annotate({ color: 'yellow', label: 'Docker tests skipped', description: 'No Docker daemon is reachable from this job.' });
-  stop();
+  annotate({
+    color: 'yellow',
+    label: 'Docker tests skipped',
+    description: 'No Docker daemon is reachable from this job.',
+  })
+  stop()
 }
 
-await run('docker pull --quiet node:26', { label: 'Pull image' });
-await run('node --test --test-reporter=spec --test-timeout=120000 test/e2e.test.ts', {
-  label: 'End-to-end in containers',
-  env: { PONTON_TEST_EXECUTOR: 'docker' },
-});
+await run('docker pull --quiet node:26', { label: 'Pull image' })
+
+await run(
+  'node --test --test-reporter=spec --test-timeout=120000 test/e2e.test.ts',
+  {
+    label: 'End-to-end in containers',
+    env: { PONTON_TEST_EXECUTOR: 'docker' },
+  },
+)

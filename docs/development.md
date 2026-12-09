@@ -21,13 +21,13 @@ Ponton tests itself with Ponton: `.ponton/` contains its own jobs (`test.ts`, `t
 
 ## Layout
 
-| Path | Role |
-| --- | --- |
-| `src/cli.ts` | CLI entry point for server, API client, and `ponton run` |
-| `src/server/` | HTTP server, SQLite wrapper, scheduler, git mirror, Docker/host executors, and image builder |
-| `src/job/` | Container wrapper Dockerfile, job entry loader, and `'ponton'` SDK |
-| `src/migrations/` | Ordered SQLite schema migrations applied automatically on startup |
-| `.ponton/` | Ponton's own CI jobs |
-| `test/` | Unit tests for config resolution and end-to-end server/job tests |
+| Path              | Role                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `src/cli.ts`      | CLI entry point for server, API client, and `ponton run`                                     |
+| `src/server/`     | HTTP server, SQLite wrapper, scheduler, git mirror, Docker/host executors, and image builder |
+| `src/job/`        | Container wrapper Dockerfile, job entry loader, and `'ponton'` SDK                           |
+| `src/migrations/` | Ordered SQLite schema migrations applied automatically on startup                            |
+| `.ponton/`        | Ponton's own CI jobs                                                                         |
+| `test/`           | Unit tests for config resolution and end-to-end server/job tests                             |
 
 [All docs](index.md) · [Unit tests](../test/config.test.ts) · [E2E tests](../test/e2e.test.ts) · [Initial migration](../src/migrations/0001_init.sql) · [Self-test workflow](../.github/workflows/ponton.yml)

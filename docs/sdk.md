@@ -6,16 +6,16 @@ Jobs import helpers from `'ponton'`. All exports adapt automatically to the acti
 
 Executes `bash -c <command>` in a detached process group and records it as a step. Resolves to `{ exitCode, stdout, stderr, output, durationMs }`, or throws `RunError` (with `.result`) on timeout or unexpected exit code.
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `label` | — | Step label shown in logs and API responses. |
-| `cwd` | Job cwd | Working directory for the command. |
-| `env` | `{}` | Additional environment variables. |
-| `clearEnv` | `false` | Omit inherited `process.env` when `true`. |
-| `expectedCode` | `0` | Expected exit code. |
+| Option         | Default | Description                                       |
+| -------------- | ------- | ------------------------------------------------- |
+| `label`        | —       | Step label shown in logs and API responses.       |
+| `cwd`          | Job cwd | Working directory for the command.                |
+| `env`          | `{}`    | Additional environment variables.                 |
+| `clearEnv`     | `false` | Omit inherited `process.env` when `true`.         |
+| `expectedCode` | `0`     | Expected exit code.                               |
 | `allowAnyCode` | `false` | Resolve without throwing regardless of exit code. |
-| `pipe` | `true` | Stream stdout and stderr to the job log. |
-| `timeout` | — | Command timeout in milliseconds. |
+| `pipe`         | `true`  | Stream stdout and stderr to the job log.          |
+| `timeout`      | —       | Command timeout in milliseconds.                  |
 
 ## `annotate(annotation)`
 

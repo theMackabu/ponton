@@ -1,9 +1,9 @@
 export class HttpError extends Error {
-  status: number;
+  status: number
   constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
+    super(message)
+    this.status = status
   }
 }
 
-export const now = () => new Date().toISOString();
+export const now = () => new Date().toISOString()
