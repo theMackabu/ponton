@@ -1,5 +1,5 @@
 name: ponton jobs
-description: Run a repo's .ponton/ jobs on a GitHub Actions runner, with annotations and gauges in the job summary.
+description: Run a repos .ponton/ jobs on a GitHub Actions runner, with annotations and gauges in the job summary.
 branding:
   icon: anchor
   color: blue
