@@ -21,7 +21,7 @@ The database schema lives in `src/migrations/NNNN_name.sql`. Add a new numbered 
 
 ## Dogfooding
 
-Ponton tests itself with Ponton: `.ponton/` contains its own jobs (`test.ts`, `typecheck.ts`, `format.ts`, and `docker.ts`), and [.github/workflows/ponton.yml](../.github/workflows/ponton.yml) runs them on GitHub Actions using the composite action in this repo.
+Ponton tests itself with Ponton: `.ponton/` contains its own jobs (`test.ts`, `typecheck.ts`, `format.ts`, `docker.ts`, and `stats.ts`), and [.github/workflows/ponton.yml](../.github/workflows/ponton.yml) runs them on GitHub Actions using the composite action in this repo.
 
 ## Layout
 

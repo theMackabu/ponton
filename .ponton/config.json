@@ -2,6 +2,7 @@
   "jobs": {
     "docker": { "label": "Docker end-to-end" },
     "format": { "label": "Formatting" },
+    "stats": { "label": "Repo stats" },
     "test": { "label": "Unit and end-to-end tests" },
     "typecheck": { "label": "Typecheck" }
   }

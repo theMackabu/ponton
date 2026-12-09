@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parseEslint, parseNodeTest, parseOxfmt, parsePrettier, parseTsc } from '../src/job/recipes/index.ts'
+import {
+  parseCoverage,
+  parseEslint,
+  parseNodeTest,
+  parseOxfmt,
+  parsePrettier,
+  parseTsc,
+} from '../src/job/recipes/index.ts'
 import { describeGauge, formatGauge } from '../src/job/sdk/format.ts'
 
 test('gauges render their value by type', () => {
@@ -105,4 +112,15 @@ test('node test summaries are counted in spec and tap form', () => {
     failed: 0,
     skipped: 0,
   })
+})
+
+test('the coverage summary line becomes line, branch and function fractions', () => {
+  const output = [
+    'ℹ start of coverage report',
+    'ℹ file        | line % | branch % | funcs % | uncovered lines',
+    'ℹ src/a.ts    |  50.00 |   100.00 |   50.00 | 3-9',
+    'ℹ all files   |  97.77 |    87.50 |   93.33 |',
+  ].join('\n')
+  assert.deepEqual(parseCoverage(output), { lines: 0.9777, branches: 0.875, functions: 0.9333 })
+  assert.equal(parseCoverage('ℹ tests 3'), null)
 })

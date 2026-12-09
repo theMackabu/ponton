@@ -39,19 +39,27 @@ The package manager is chosen by lockfile: `ant.lock` (ant, installed first if m
 
 Every check accepts `command` to replace the command it runs.
 
-| Recipe                | Runs by default                    | Reports                                                                                             | Options                                                     |
-| --------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `typescript(options)` | `tsc --noEmit --pretty false`      | A code annotation per type error and a `Type errors` count gauge.                                   | `project`, `gauge` (name, or `false` for none)              |
-| `eslint(options)`     | `eslint --format json .`           | A code annotation per problem (errors red, warnings yellow) and a `Lint problems` count gauge.      | `paths`, `gauge`                                            |
-| `prettier(options)`   | `prettier --check .`               | A code annotation on each unformatted file.                                                         | `fix` (the command the annotation suggests)                 |
-| `oxfmt(options)`      | `oxfmt --check`                    | A code annotation on each unformatted file.                                                         | `fix`                                                       |
-| `nodeTest(options)`   | `node --test --test-reporter=spec` | A `Tests` pass-rate gauge and a `Test time` duration gauge that shows the change from the last run. | `files`, `gauge`, `timeGauge`                               |
-| `bundleSize(options)` | Measures files on disk             | A `Bundle size` bytes gauge with the change from the last run; fails when over `limit`.             | `path` (file, directory, or list), `limit` (bytes), `gauge` |
+| Recipe                | Runs by default                    | Reports                                                                                                                                                        | Options                                                             |
+| --------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `typescript(options)` | `tsc --noEmit --pretty false`      | A code annotation per type error and a `Type errors` count gauge.                                                                                              | `project`, `gauge` (name, or `false` for none)                      |
+| `eslint(options)`     | `eslint --format json .`           | A code annotation per problem (errors red, warnings yellow) and a `Lint problems` count gauge.                                                                 | `paths`, `gauge`                                                    |
+| `prettier(options)`   | `prettier --check .`               | A code annotation on each unformatted file and a `Formatting` status gauge.                                                                                    | `fix` (the command the annotation suggests), `gauge`                |
+| `oxfmt(options)`      | `oxfmt --check`                    | A code annotation on each unformatted file and a `Formatting` status gauge.                                                                                    | `fix`, `gauge`                                                      |
+| `nodeTest(options)`   | `node --test --test-reporter=spec` | A `Tests` pass-rate gauge and a `Test time` duration gauge that shows the change from the last run. With `coverage`, also a `Coverage` gauge of line coverage. | `files`, `coverage` (`true`, or a gauge name), `gauge`, `timeGauge` |
+| `bundleSize(options)` | Measures files on disk             | A `Bundle size` bytes gauge with the change from the last run; fails when over `limit`.                                                                        | `path` (file, directory, or list), `limit` (bytes), `gauge`         |
 
 `typescript`, `eslint`, `prettier`, and `oxfmt` run the tool through `exec()`, so it must be one of the repo's dependencies.
 
-The parsers behind the checks are exported too (`parseTsc`, `parseEslint`, `parsePrettier`, `parseOxfmt`, `parseNodeTest`) for jobs that run the tool in their own way.
+The parsers behind the checks are exported too (`parseTsc`, `parseEslint`, `parsePrettier`, `parseOxfmt`, `parseNodeTest`, `parseCoverage`) for jobs that run the tool in their own way.
 
-See [.ponton/typecheck.ts](../.ponton/typecheck.ts), [.ponton/format.ts](../.ponton/format.ts), and [.ponton/test.ts](../.ponton/test.ts) for the recipes this repository uses on itself.
+## Examples
+
+| File                                                                                                                              | What it shows                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [.ponton/typecheck.ts](../.ponton/typecheck.ts), [.ponton/format.ts](../.ponton/format.ts), [.ponton/test.ts](../.ponton/test.ts) | Two-line jobs built from one recipe each; the test job also reports coverage.                                    |
+| [.ponton/docker.ts](../.ponton/docker.ts)                                                                                         | A status gauge that moves from pending to passed, failed, or skipped, and a tracked duration gauge.              |
+| [.ponton/stats.ts](../.ponton/stats.ts)                                                                                           | Number and bytes gauges that track the repository's size from run to run, and link annotations.                  |
+| [examples/checks.ts](examples/checks.ts)                                                                                          | Several recipes in one job, followed by a build, a bundle size limit, and an audit gauge.                        |
+| [examples/preview.ts](examples/preview.ts)                                                                                        | A preview deploy: status and duration gauges, a link to the preview, and the store remembering the previous one. |
 
 [SDK reference](sdk.md) · [Writing jobs](jobs.md) · [Recipe sources](../src/job/recipes/index.ts)
