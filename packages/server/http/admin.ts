@@ -5,6 +5,23 @@ import { HttpError, now } from '../util.ts'
 import { optString, type Deps, type Route } from './router.ts'
 import { views, type BranchView, type LogEnd, type RepoView } from './views.ts'
 
+function jobNames(value: unknown): string[] | undefined {
+  if (value === undefined || value === null) return undefined
+  if (!Array.isArray(value) || !value.every((name) => typeof name === 'string')) {
+    throw new HttpError(400, '"jobs" must be a list of job names')
+  }
+  return value
+}
+
+function inputValues(value: unknown): Record<string, string> | undefined {
+  if (value === undefined || value === null) return undefined
+  const entries = typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : null
+  if (!entries || !entries.every(([, v]) => typeof v === 'string')) {
+    throw new HttpError(400, '"inputs" must be an object of strings')
+  }
+  return Object.fromEntries(entries) as Record<string, string>
+}
+
 export function adminRoutes({ db, scheduler, vault }: Deps): Route[] {
   const view = views(db)
 
@@ -136,6 +153,8 @@ export function adminRoutes({ db, scheduler, vault }: Deps): Route[] {
             branch: body.branch as string,
             sha: optString(body.sha, 'sha') ?? undefined,
             trigger: 'api',
+            jobs: jobNames(body.jobs),
+            inputs: inputValues(body.inputs),
           }),
         ),
     ],

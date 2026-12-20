@@ -14,14 +14,17 @@ By default, every job file runs sequentially on one runner. See [examples/github
 
 ## Inputs and outputs
 
-| Input          | Default | Description                                                               |
-| -------------- | ------- | ------------------------------------------------------------------------- |
-| `job`          | `""`    | Name of one job to run (filename without extension). Empty runs all jobs. |
-| `list-only`    | `false` | Set only the `matrix` output without running any jobs.                    |
-| `store`        | `true`  | Persist `store` between workflow runs with `actions/cache`.               |
-| `node-version` | `26`    | Node.js version to install via `actions/setup-node` (must be 24+).        |
+| Input          | Default | Description                                                                                                             |
+| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `job`          | `""`    | Name of one job to run (filename without extension). Empty runs every job that is not manual and applies to the branch. |
+| `inputs`       | `""`    | Inputs for the job named by `job`, one `KEY=VALUE` per line.                                                            |
+| `list-only`    | `false` | Set only the `matrix` output without running any jobs.                                                                  |
+| `store`        | `true`  | Persist `store` between workflow runs with `actions/cache`.                                                             |
+| `node-version` | `26`    | Node.js version to install via `actions/setup-node` (must be 24+).                                                      |
 
-The action sets one output, `matrix`: a JSON array of `{ job, label }` objects for a matrix `include`, so each matrix job can be named by its label.
+The action sets one output, `matrix`: a JSON array of `{ job, label }` objects for a matrix `include`, so each matrix job can be named by its label. Manual jobs and jobs that do not apply to the branch are left out.
+
+A manual job, such as a release, is run from its own workflow by naming it. [examples/release-workflow.yml](examples/release-workflow.yml) does this from `workflow_dispatch`, passing the workflow's inputs through: GitHub keeps the trigger, permissions, and secrets, and the job file holds the logic.
 
 ## SDK and config behavior
 

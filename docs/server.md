@@ -42,6 +42,7 @@ ponton secret ls <repo>
 ponton secret rm <repo> <KEY>
 
 ponton trigger <repo> [branch] [--sha S] [--wait]
+ponton trigger <repo> [branch] --job NAME [--input KEY=VALUE]...   # only the named jobs, with inputs
 ponton runs [repo] [--branch B]
 ponton status <run-id>
 ponton branch <repo> <branch>

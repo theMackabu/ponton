@@ -54,15 +54,17 @@ The file is the job: it runs from top to bottom with top-level `await`, and the 
 
 - A job fails if it throws. `fail(message)` fails it with just that message and no stack trace. `stop(code)` ends the job immediately with that exit code (`stop()` ends it successfully), after pending annotations and gauges are sent.
 - A job file has no exports. A file that default-exports a function is rejected with an error telling you to move its body to the top level.
-- On the server, jobs in a run execute in parallel in separate checkouts. Pushing to a branch cancels any run still in flight for that branch.
+- On the server, jobs in a run execute in parallel in separate checkouts. Pushing to a branch cancels any push-triggered run still in flight for that branch.
+- A job can be limited to some branches, or marked `manual` so it runs only when named, and can take inputs. See [When a job runs](config.md#when-a-job-runs).
 
 ## Running locally
 
 Run jobs against the current working tree without a server:
 
 ```sh
-ponton run              # run all jobs sequentially
+ponton run              # run every job that is not manual and applies to this branch
 ponton run checks lint  # run specific jobs by name; an unknown name is an error
+ponton run publish --input version=1.2.3  # run a manual job with inputs
 ponton run --matrix     # print discovered jobs as JSON: [{ job, label }]
 ```
 

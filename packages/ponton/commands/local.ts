@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { JobContext } from '../../sdk/context.ts'
-import { JOB_FILE, jobName, resolveConfig } from '../../server/config.ts'
-import { fail, flags } from '../args.ts'
+import { JOB_FILE, jobName, matchesBranch, resolveConfig, resolveInputs } from '../../server/config.ts'
+import { fail, flags, inputFlags } from '../args.ts'
 
 function git(...args: string[]): string {
   try {
@@ -34,20 +34,9 @@ function jobFiles(dir: string, names: string[]): string[] {
 
 export async function local(names: string[]) {
   const dir = resolve('.ponton')
-  const files = jobFiles(dir, names)
   const read = (f: string) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null)
-  const describe = (file: string) => {
-    const { name, label } = jobName(file)
-    const config = resolveConfig(name, read)
-    return { file, name, config, label: config.label ?? label }
-  }
-
-  if (flags.matrix) {
-    console.log(JSON.stringify(files.map(describe).map(({ name, label }) => ({ job: name, label }))))
-    return
-  }
-  if (!existsSync(dir)) fail('no .ponton/ directory here')
-  if (!files.length) fail('no matching job files in .ponton/')
+  const given = inputFlags()
+  if (Object.keys(given).length && !names.length) fail('inputs need a job: name the job they are for')
 
   const actions = process.env.GITHUB_ACTIONS === 'true'
   const repo = process.env.GITHUB_REPOSITORY ?? 'local'
@@ -60,12 +49,35 @@ export async function local(names: string[]) {
     process.env.PONTON_DEFAULT_BRANCH ||
     git('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') ||
     'main'
+
+  const jobs = jobFiles(dir, names)
+    .map((file) => {
+      const { name, label } = jobName(file)
+      const config = resolveConfig(name, read)
+      return { file, name, config, label: config.label ?? label }
+    })
+    .filter(({ config }) => names.length || (!config.manual && matchesBranch(config.branches, branch.name)))
+    .map((job) => {
+      try {
+        return { ...job, inputs: resolveInputs(job.config, names.length ? given : {}) }
+      } catch (err) {
+        fail(`${job.name}: ${(err as Error).message}`)
+      }
+    })
+
+  if (flags.matrix) {
+    console.log(JSON.stringify(jobs.map(({ name, label }) => ({ job: name, label }))))
+    return
+  }
+  if (!existsSync(dir)) fail('no .ponton/ directory here')
+  if (!jobs.length) fail('no jobs to run in .ponton/ (manual jobs run only when named)')
+
   const ext = import.meta.url.endsWith('.ts') ? 'ts' : 'js'
   const entry = fileURLToPath(new URL(`../../runner/entry.${ext}`, import.meta.url))
   const { PONTON_API_URL, PONTON_JOB_TOKEN, ...inherited } = process.env
 
   let failed = 0
-  for (const [index, { file, name, config, label }] of files.map(describe).entries()) {
+  for (const [index, { file, name, config, label, inputs }] of jobs.entries()) {
     console.log(`\n━━ ${label} ━━`)
     const context: JobContext = {
       id: index + 1,
@@ -74,6 +86,7 @@ export async function local(names: string[]) {
       run: { id: Number(process.env.GITHUB_RUN_ID) || 0 },
       branch,
       defaultBranch,
+      inputs,
     }
     const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', entry, join(dir, file)], {
       stdio: 'inherit',
@@ -86,6 +99,9 @@ export async function local(names: string[]) {
         PONTON_SHA: branch.sha,
         PONTON_JOB_NAME: name,
         PONTON_JOB_LABEL: label,
+        ...Object.fromEntries(
+          Object.entries(inputs).map(([key, value]) => [`PONTON_INPUT_${key.toUpperCase().replace(/-/g, '_')}`, value]),
+        ),
         PONTON_CONTEXT: JSON.stringify(context),
       },
     })

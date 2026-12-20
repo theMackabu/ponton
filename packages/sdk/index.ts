@@ -1,4 +1,4 @@
-export { context, type JobContext } from './context.ts'
+export { context, inputs, type JobContext } from './context.ts'
 export { run, RunError, type RunOptions, type RunResult } from './run.ts'
 export { annotate, Levels, type Annotation, type Level } from './annotate.ts'
 export { Gauge, type GaugeProps } from './gauge.ts'

@@ -2,10 +2,11 @@ import type { JobConfig } from '../config.ts'
 import type { AnnotationRow, Db, GaugeRow, JobRow, RepoRow, RunRow, Status, StepRow } from '../db.ts'
 import { HttpError } from '../util.ts'
 
-const JOB_COLUMNS = 'id, runId, name, label, file, status, exitCode, error, config, startedAt, finishedAt'
+const JOB_COLUMNS = 'id, runId, name, label, file, status, exitCode, error, config, inputs, startedAt, finishedAt'
 
-export interface JobView extends Omit<JobRow, 'token' | 'config'> {
+export interface JobView extends Omit<JobRow, 'token' | 'config' | 'inputs'> {
   config: Partial<JobConfig>
+  inputs: Record<string, string>
   steps: StepRow[]
 }
 
@@ -41,6 +42,7 @@ export function views(db: Db) {
   const job = (row: Omit<JobRow, 'token'>): JobView => ({
     ...row,
     config: JSON.parse(row.config),
+    inputs: JSON.parse(row.inputs),
     steps: db.all<StepRow>(
       'SELECT label, command, exitCode, durationMs, startedAt FROM steps WHERE jobId = ? ORDER BY id',
       row.id,

@@ -39,6 +39,7 @@ export interface JobRow {
   exitCode: number | null
   error: string | null
   config: string
+  inputs: string
   token: string
   startedAt: string | null
   finishedAt: string | null

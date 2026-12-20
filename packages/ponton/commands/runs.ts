@@ -1,13 +1,18 @@
 import type { RunRow } from '../../server/db.ts'
 import type { RunView } from '../../server/http/views.ts'
-import { flags, need } from '../args.ts'
+import { flags, inputFlags, need } from '../args.ts'
 import { api, enc, followLogs, request } from '../client.ts'
 import { duration, printRun, table } from '../output.ts'
 
 const finished = (status: string) => status !== 'queued' && status !== 'running'
 
 export async function trigger([repo, branch = 'main']: string[]) {
-  let run = await api<RunView>('POST', `/api/repos/${enc(need(repo, 'repo'))}/runs`, { branch, sha: flags.sha })
+  let run = await api<RunView>('POST', `/api/repos/${enc(need(repo, 'repo'))}/runs`, {
+    branch,
+    sha: flags.sha,
+    jobs: flags.job,
+    inputs: inputFlags(),
+  })
   if (!flags.wait) return printRun(run)
 
   console.log(`Run ${run.id} started (${run.jobs.length} jobs)`)

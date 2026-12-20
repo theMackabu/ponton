@@ -93,7 +93,18 @@ Per-repo JSON key/value store persisted across runs:
 
 ## `context`
 
-The job's `JobContext`: `{ id, name, repo, run: { id }, branch: { name, sha }, defaultBranch }`.
+The job's `JobContext`: `{ id, name, repo, run: { id }, branch: { name, sha }, defaultBranch, inputs }`.
+
+## `inputs`
+
+The values the job was run with, as strings, keyed by the names declared under `inputs` in its [config](config.md#when-a-job-runs). Defaults are filled in, so a declared input with a default is always present.
+
+```ts
+import { inputs, run } from 'ponton'
+
+const dryRun = inputs['dry-run'] !== 'false'
+await run(`cargo publish${dryRun ? ' --dry-run' : ''}`, { label: `Publish ${inputs.version}` })
+```
 
 ## `stop(code?)`
 

@@ -1,5 +1,14 @@
+export interface InputSpec {
+  description?: string
+  default?: string
+  required: boolean
+}
+
 export interface JobConfig {
   label?: string
+  manual: boolean
+  branches?: string[]
+  inputs: Record<string, InputSpec>
   image?: string
   dockerfile?: string
   cores: number
@@ -142,17 +151,73 @@ export function resolveConfig(job: string, read: Read): JobConfig {
   ) {
     throw new Error('"dockerfile" must be a path inside the repo')
   }
+  if (raw.manual !== undefined && typeof raw.manual !== 'boolean') throw new Error('"manual" must be true or false')
+  const branches = raw.branches
+  if (branches !== undefined && !(Array.isArray(branches) && branches.every((b) => typeof b === 'string' && b))) {
+    throw new Error('"branches" must be a list of branch names or patterns')
+  }
+
+  const inputs: Record<string, InputSpec> = {}
+  if (raw.inputs !== undefined && !isObject(raw.inputs)) throw new Error('"inputs" must be an object')
+  for (const [name, spec] of Object.entries(raw.inputs ?? {})) {
+    if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) throw new Error(`invalid input name "${name}"`)
+    if (!isObject(spec)) throw new Error(`inputs.${name} must be an object`)
+    for (const key of ['description', 'default'] as const) {
+      if (spec[key] !== undefined && typeof spec[key] !== 'string')
+        throw new Error(`inputs.${name}.${key} must be a string`)
+    }
+    if (spec.required !== undefined && typeof spec.required !== 'boolean') {
+      throw new Error(`inputs.${name}.required must be true or false`)
+    }
+    inputs[name] = {
+      description: spec.description as string | undefined,
+      default: spec.default as string | undefined,
+      required: spec.required === true,
+    }
+  }
+
   const timeout = raw.timeout ?? DEFAULT_TIMEOUT
   if (typeof timeout !== 'number' || !(timeout > 0)) throw new Error('"timeout" must be a positive number of minutes')
 
   return {
     label: raw.label as string | undefined,
+    manual: raw.manual === true,
+    branches: branches as string[] | undefined,
+    inputs,
     image: raw.image as string | undefined,
     dockerfile: raw.dockerfile as string | undefined,
     ...normalizeSize(raw.size),
     env,
     timeout,
   }
+}
+
+export function matchesBranch(patterns: string[] | undefined, branch: string): boolean {
+  if (!patterns) return true
+  return patterns.some((pattern) => {
+    const source = pattern
+      .split(/(\*\*|\*)/)
+      .map((part) => (part === '**' ? '.*' : part === '*' ? '[^/]*' : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+      .join('')
+    return new RegExp(`^${source}$`).test(branch)
+  })
+}
+
+export function resolveInputs(config: JobConfig, given: Record<string, string>): Record<string, string> {
+  const unknown = Object.keys(given).filter((name) => !(name in config.inputs))
+  if (unknown.length) {
+    const known = Object.keys(config.inputs)
+    throw new Error(
+      `unknown input "${unknown[0]}" (${known.length ? `expected ${known.join(', ')}` : 'this job takes none'})`,
+    )
+  }
+  const values: Record<string, string> = {}
+  for (const [name, spec] of Object.entries(config.inputs)) {
+    const value = given[name] ?? spec.default
+    if (value !== undefined) values[name] = value
+    else if (spec.required) throw new Error(`missing required input "${name}"`)
+  }
+  return values
 }
 
 export function jobName(file: string): { name: string; label: string } {

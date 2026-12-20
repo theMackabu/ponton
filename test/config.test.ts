@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { normalizeSize, resolveConfig } from '../packages/server/config.ts'
+import { matchesBranch, normalizeSize, resolveConfig, resolveInputs } from '../packages/server/config.ts'
 
 const files = (map: Record<string, unknown>) => (file: string) => (file in map ? JSON.stringify(map[file]) : null)
 
@@ -15,6 +15,9 @@ test('custom sizes snap to valid cores and clamp memory per core', () => {
 test('a job without config gets the defaults', () => {
   assert.deepEqual(resolveConfig('x', files({})), {
     label: undefined,
+    manual: false,
+    branches: undefined,
+    inputs: {},
     image: undefined,
     dockerfile: undefined,
     cores: 1,
@@ -104,4 +107,56 @@ test('mistakes in config are rejected with a reason', () => {
     () => resolveConfig('a', files({ 'a.config.json': { dockerfile: '../Dockerfile' } })),
     /inside the repo/,
   )
+})
+
+test('branch patterns match whole names, with * inside a segment and ** across them', () => {
+  assert.equal(matchesBranch(undefined, 'anything'), true)
+  assert.equal(matchesBranch(['main'], 'main'), true)
+  assert.equal(matchesBranch(['main'], 'main-2'), false)
+  assert.equal(matchesBranch(['release/*'], 'release/1.2'), true)
+  assert.equal(matchesBranch(['release/*'], 'release/1.2/hotfix'), false)
+  assert.equal(matchesBranch(['release/**'], 'release/1.2/hotfix'), true)
+  assert.equal(matchesBranch(['main', 'v*.x'], 'v2.x'), true)
+  assert.equal(matchesBranch(['v1.x'], 'v1ax'), false)
+  assert.equal(matchesBranch([], 'main'), false)
+})
+
+test('inputs take defaults, require what is required, and reject what is not declared', () => {
+  const config = resolveConfig(
+    'publish',
+    files({
+      'config.json': {
+        jobs: {
+          publish: {
+            manual: true,
+            branches: ['main'],
+            inputs: { version: { required: true, description: 'what to publish' }, 'dry-run': { default: 'true' } },
+          },
+        },
+      },
+    }),
+  )
+  assert.equal(config.manual, true)
+  assert.deepEqual(config.branches, ['main'])
+
+  assert.deepEqual(resolveInputs(config, { version: '1.2.3' }), { version: '1.2.3', 'dry-run': 'true' })
+  assert.deepEqual(resolveInputs(config, { version: '1.2.3', 'dry-run': 'false' }), {
+    version: '1.2.3',
+    'dry-run': 'false',
+  })
+  assert.throws(() => resolveInputs(config, {}), /missing required input "version"/)
+  assert.throws(
+    () => resolveInputs(config, { version: '1', verison: '2' }),
+    /unknown input "verison" \(expected version, dry-run\)/,
+  )
+  assert.throws(() => resolveInputs(resolveConfig('plain', files({})), { x: '1' }), /this job takes none/)
+})
+
+test('malformed manual, branches and inputs settings are rejected', () => {
+  const bad = (job: object) => () => resolveConfig('a', files({ 'config.json': { jobs: { a: job } } }))
+  assert.throws(bad({ manual: 'yes' }), /"manual" must be true or false/)
+  assert.throws(bad({ branches: 'main' }), /"branches" must be a list/)
+  assert.throws(bad({ inputs: { 'bad name': {} } }), /invalid input name/)
+  assert.throws(bad({ inputs: { version: 'required' } }), /inputs\.version must be an object/)
+  assert.throws(bad({ inputs: { version: { default: 1 } } }), /inputs\.version\.default must be a string/)
 })

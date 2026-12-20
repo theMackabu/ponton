@@ -5,13 +5,17 @@ branding:
   color: blue
 inputs:
   job:
-    description: Name of one job to run (the filename without extension). Runs every job in order when empty.
+    description: Name of one job to run (the filename without extension). When empty, runs every job that is not manual and applies to the branch, in order.
     required: false
     default: ""
   list-only:
     description: Only set the `matrix` output, without running anything.
     required: false
     default: "false"
+  inputs:
+    description: Inputs for the job named by `job`, one KEY=VALUE per line.
+    required: false
+    default: ""
   store:
     description: Persist the key/value store between workflow runs with the Actions cache.
     required: false
@@ -46,6 +50,7 @@ runs:
       env:
         PONTON_LOCAL_STORE: ${{ runner.temp }}/ponton-store.json
         PONTON_JOB: ${{ inputs.job }}
+        PONTON_INPUTS: ${{ inputs.inputs }}
         PONTON_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         [ -f "$PONTON_LOCAL_STORE" ] || echo '{}' > "$PONTON_LOCAL_STORE"

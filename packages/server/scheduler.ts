@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import { chmod, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { JOB_FILE, jobName, resolveConfig, type JobConfig } from './config.ts'
+import { JOB_FILE, jobName, matchesBranch, resolveConfig, resolveInputs, type JobConfig } from './config.ts'
 import type { Db, JobRow, RepoRow, RunRow, Status } from './db.ts'
 import type { Executor, JobProcess, JobSpec } from './executor.ts'
 import * as git from './git.ts'
@@ -17,6 +17,23 @@ export interface LogLine {
   ts: string
   stream: 'stdout' | 'stderr' | 'system'
   text: string
+}
+
+export interface TriggerRequest {
+  branch: string
+  sha?: string
+  trigger: string
+  jobs?: string[]
+  inputs?: Record<string, string>
+}
+
+interface PlannedJob {
+  file: string
+  name: string
+  label: string
+  config?: JobConfig
+  inputs: Record<string, string>
+  error: string | null
 }
 
 export interface SchedulerOptions {
@@ -75,12 +92,15 @@ export class Scheduler {
     return next
   }
 
-  trigger(repoName: string, req: { branch: string; sha?: string; trigger: string }): Promise<RunRow> {
+  trigger(repoName: string, req: TriggerRequest): Promise<RunRow> {
     const repo = this.db.get<RepoRow>('SELECT * FROM repos WHERE name = ?', repoName)
     if (!repo) throw new HttpError(404, `unknown repo "${repoName}"`)
     const { branch } = req
     if (typeof branch !== 'string' || !git.validBranch(branch)) throw new HttpError(400, 'invalid branch name')
     if (req.sha !== undefined && !/^[0-9a-f]{7,64}$/.test(req.sha)) throw new HttpError(400, 'invalid sha')
+    if (req.inputs && Object.keys(req.inputs).length && !req.jobs?.length) {
+      throw new HttpError(400, 'inputs need a job: name the job they are for')
+    }
 
     return this.lock(repoName, async () => {
       const mirror = this.mirrorPath(repoName)
@@ -89,18 +109,25 @@ export class Scheduler {
       const sha = await git.resolveCommit(mirror, req.sha ?? `refs/heads/${branch}`)
       if (!sha) throw new HttpError(404, req.sha ? `commit ${req.sha} not found` : `branch "${branch}" not found`)
 
-      const active = this.db.all<{ id: number }>(
-        `SELECT id FROM runs WHERE repo = ? AND branch = ? AND status IN ('queued', 'running')`,
-        repoName,
-        branch,
-      )
-      for (const { id } of active) this.cancelRun(id)
-
       const files = await git.listFiles(mirror, sha, JOBS_DIR)
-      const jobFiles = files.filter((f) => JOB_FILE.test(f) && !/\.d\.m?ts$/.test(f)).sort()
       const configs = new Map<string, string | null>()
       for (const f of files.filter((f) => f.endsWith('.json'))) {
         configs.set(f, await git.readFile(mirror, sha, `${JOBS_DIR}/${f}`))
+      }
+      const planned = this.plan(
+        files.filter((f) => JOB_FILE.test(f) && !/\.d\.m?ts$/.test(f)).sort(),
+        (f) => configs.get(f) ?? null,
+        req,
+      )
+
+      const requested = Boolean(req.jobs?.length)
+      if (!requested) {
+        const active = this.db.all<{ id: number }>(
+          `SELECT id FROM runs WHERE repo = ? AND branch = ? AND trigger != 'manual' AND status IN ('queued', 'running')`,
+          repoName,
+          branch,
+        )
+        for (const { id } of active) this.cancelRun(id)
       }
 
       const runId = this.db.run(
@@ -109,40 +136,67 @@ export class Scheduler {
         branch,
         sha,
         await git.subject(mirror, sha),
-        jobFiles.length ? 'queued' : 'skipped',
-        req.trigger,
+        planned.length ? 'queued' : 'skipped',
+        requested ? 'manual' : req.trigger,
         now(),
-        jobFiles.length ? null : now(),
+        planned.length ? null : now(),
       )
 
-      for (const file of jobFiles) {
-        const { name, label } = jobName(file)
-        let config: JobConfig | undefined
-        let error: string | null = null
-        try {
-          config = resolveConfig(name, (f) => configs.get(f) ?? null)
-        } catch (err) {
-          error = `invalid config: ${(err as Error).message}`
-        }
+      for (const job of planned) {
         const jobId = this.db.run(
-          'INSERT INTO jobs (runId, name, label, file, status, error, config, token, finishedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO jobs (runId, name, label, file, status, error, config, inputs, token, finishedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           runId,
-          name,
-          config?.label ?? label,
-          `${JOBS_DIR}/${file}`,
-          config ? 'queued' : 'failed',
-          error,
-          JSON.stringify(config ?? {}),
+          job.name,
+          job.label,
+          `${JOBS_DIR}/${job.file}`,
+          job.error ? 'failed' : 'queued',
+          job.error,
+          JSON.stringify(job.config ?? {}),
+          JSON.stringify(job.inputs),
           hashToken(randomBytes(24).toString('hex')),
-          config ? null : now(),
+          job.error ? now() : null,
         )
-        if (config) this.queue.push(jobId)
-        else this.log(jobId, 'system', error!)
+        if (job.error) this.log(jobId, 'system', job.error)
+        else this.queue.push(jobId)
       }
       this.finalizeRun(runId)
       this.pump()
       return this.db.get<RunRow>('SELECT * FROM runs WHERE id = ?', runId)!
     })
+  }
+
+  private plan(files: string[], read: (file: string) => string | null, req: TriggerRequest): PlannedJob[] {
+    const names = files.map((file) => jobName(file).name)
+    const unknown = (req.jobs ?? []).filter((name) => !names.includes(name))
+    if (unknown.length) {
+      throw new HttpError(400, `no job named "${unknown[0]}" at this commit (found: ${names.join(', ') || 'none'})`)
+    }
+
+    const planned: PlannedJob[] = []
+    for (const file of files) {
+      const { name, label } = jobName(file)
+      const requested = req.jobs?.includes(name) ?? false
+      if (req.jobs?.length && !requested) continue
+
+      let config: JobConfig
+      try {
+        config = resolveConfig(name, read)
+      } catch (err) {
+        planned.push({ file, name, label, inputs: {}, error: `invalid config: ${(err as Error).message}` })
+        continue
+      }
+      if (!requested && (config.manual || !matchesBranch(config.branches, req.branch))) continue
+
+      const job: PlannedJob = { file, name, label: config.label ?? label, config, inputs: {}, error: null }
+      try {
+        job.inputs = resolveInputs(config, requested ? (req.inputs ?? {}) : {})
+      } catch (err) {
+        if (requested) throw new HttpError(400, `${name}: ${(err as Error).message}`)
+        job.error = (err as Error).message
+      }
+      planned.push(job)
+    }
+    return planned
   }
 
   cancelRun(runId: number) {
@@ -195,6 +249,7 @@ export class Scheduler {
     if (job.status !== 'queued') return
     const run = this.db.get<RunRow>('SELECT * FROM runs WHERE id = ?', job.runId)!
     const config: JobConfig = JSON.parse(job.config)
+    const inputs: Record<string, string> = JSON.parse(job.inputs)
 
     const startedAt = now()
     this.db.run(`UPDATE jobs SET status = 'running', startedAt = ? WHERE id = ?`, startedAt, id)
@@ -234,10 +289,17 @@ export class Scheduler {
         run: { id: run.id },
         branch: { name: run.branch, sha: run.sha },
         defaultBranch: await git.defaultBranch(this.mirrorPath(run.repo)),
+        inputs,
       }
       const env: Record<string, string> = {
         ...config.env,
         ...Object.fromEntries(secrets.map((s) => [s.key, s.value])),
+        ...Object.fromEntries(
+          Object.entries(inputs).map(([name, value]) => [
+            `PONTON_INPUT_${name.toUpperCase().replace(/-/g, '_')}`,
+            value,
+          ]),
+        ),
         CI: 'true',
         PONTON_REPO: run.repo,
         PONTON_BRANCH: run.branch,

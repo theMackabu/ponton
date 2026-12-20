@@ -23,6 +23,11 @@ const FILES: Record<string, string> = {
     jobs: {
       checks: { extends: 'roomy', label: 'All the checks' },
       alpine: { image: 'alpine:3.22' },
+      mainonly: { branches: ['main'] },
+      publish: {
+        manual: true,
+        inputs: { version: { required: true }, 'dry-run': { default: 'true' } },
+      },
     },
   }),
   '.ponton/util/shout.ts': `export const shout = (s: string): string => s.toUpperCase()\n`,
@@ -49,6 +54,13 @@ const FILES: Record<string, string> = {
     annotate({ label: 'Preview', href: 'https://example.com/preview' })
     annotate({ label: 'Heads up', description: 'something to read' })
     annotate({ level: 'warning', label: 'Lint', description: 'unused variable', filename: 'README.md', line: 1 })
+  `,
+  '.ponton/mainonly.ts': `console.log('only on main')\n`,
+  '.ponton/publish.ts': `
+    import { context, inputs } from 'ponton'
+
+    console.log('publishing ' + inputs.version + ' dry=' + inputs['dry-run'] + ' env=' + process.env.PONTON_INPUT_DRY_RUN)
+    console.log('same object: ' + (context.inputs === inputs))
   `,
   '.ponton/broken.ts': `import { stop } from 'ponton'\nstop(3)\n`,
   '.ponton/legacy.ts': `export default async () => console.log('never runs')\n`,
@@ -172,6 +184,7 @@ test('a push runs every top-level job file and records what the jobs reported', 
       ['checks', 'All the checks', 'passed', 0],
       ['custom', 'Custom', 'passed', 0],
       ['legacy', 'Legacy', 'failed', 1],
+      ['mainonly', 'Mainonly', 'passed', 0],
       ['script', 'Script', 'failed', 4],
       ['size', 'Size', 'passed', 0],
     ],
@@ -278,6 +291,46 @@ test('a tracked gauge on a new branch compares against the default branch', asyn
   assert.equal(gauge(again, 'Bundle size').previous, 12)
 })
 
+test('manual jobs run only when named, and branch filters apply to pushes', async () => {
+  const pushed = await waitForRun((await trigger('feature')).id)
+  const names = pushed.jobs.map((j) => j.name)
+  assert.ok(!names.includes('publish'))
+  assert.ok(!names.includes('mainonly'))
+  assert.ok(names.includes('checks'))
+
+  const request = (body: object) => api<RunView & { error?: string }>('POST', '/api/repos/demo/runs', body)
+  const missing = await request({ branch: 'feature', jobs: ['publish'] })
+  assert.deepEqual([missing.status, missing.body.error], [400, 'publish: missing required input "version"'])
+  const typo = await request({ branch: 'feature', jobs: ['publish'], inputs: { version: '1', verison: '2' } })
+  assert.equal(typo.status, 400)
+  assert.match(typo.body.error ?? '', /unknown input "verison"/)
+  const nojob = await request({ branch: 'feature', jobs: ['publsh'] })
+  assert.equal(nojob.status, 400)
+  assert.match(nojob.body.error ?? '', /no job named "publsh"/)
+  assert.equal((await request({ branch: 'feature', inputs: { version: '1' } })).status, 400)
+
+  const started = await request({ branch: 'feature', jobs: ['publish', 'mainonly'], inputs: {} })
+  assert.equal(started.status, 400)
+
+  const named = await request({ branch: 'feature', jobs: ['publish'], inputs: { version: '1.2.3' } })
+  assert.equal(named.status, 200)
+  const run = await waitForRun(named.body.id)
+  assert.equal(run.trigger, 'manual')
+  assert.deepEqual(
+    run.jobs.map((j) => [j.name, j.status, j.inputs]),
+    [['publish', 'passed', { version: '1.2.3', 'dry-run': 'true' }]],
+  )
+  const log = await logOf(run, 'publish')
+  assert.match(log, /publishing 1\.2\.3 dry=true env=true/)
+  assert.match(log, /same object: true/)
+
+  const filtered = await waitForRun((await request({ branch: 'feature', jobs: ['mainonly'] })).body.id)
+  assert.deepEqual(
+    filtered.jobs.map((j) => [j.name, j.status]),
+    [['mainonly', 'passed']],
+  )
+})
+
 test('a new push to a branch cancels the run it replaces, and follow streams logs to the end', async () => {
   git('checkout', '--quiet', '-b', 'slow')
   writeFileSync(
@@ -296,6 +349,14 @@ test('a new push to a branch cancels the run it replaces, and follow streams log
     assert.ok(!done, `job ended before it started sleeping:\n${seen}`)
     seen += value
   }
+
+  const manual = await api<RunView>('POST', '/api/repos/demo/runs', {
+    branch: 'slow',
+    jobs: ['publish'],
+    inputs: { version: '9.9.9' },
+  })
+  assert.equal((await waitForRun(manual.body.id)).status, 'passed')
+  assert.equal((await api<RunView>('GET', `/api/runs/${first.id}`)).body.status, 'running')
 
   const second = await trigger('slow')
   for (;;) {
